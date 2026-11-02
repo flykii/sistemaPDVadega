@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404
-from django.db.models import Q
+from django.db.models import Q, Case, When, Value, IntegerField
 from django.utils import timezone
 
 from apps.produtos.models import Produto, Categoria
@@ -70,10 +70,21 @@ class ProdutoViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         empresa = getattr(self.request, 'tenant', None) or self.request.user.empresa
-        qs = Produto.objects.filter(empresa=empresa, ativo=True)
-        query = self.request.query_params.get('q', '')
+        qs = Produto.objects.filter(empresa=empresa, ativo=True).select_related('categoria')
+        query = self.request.query_params.get('q', '').strip()
         if query:
-            qs = qs.filter(Q(codigo_barras__icontains=query) | Q(nome__icontains=query) | Q(sku__icontains=query))
+            qs = qs.filter(
+                Q(codigo_barras__icontains=query) | Q(nome__icontains=query) | Q(sku__icontains=query)
+            ).annotate(
+                relevancia=Case(
+                    When(Q(codigo_barras__iexact=query) | Q(sku__iexact=query), then=Value(1)),
+                    When(Q(codigo_barras__istartswith=query) | Q(sku__istartswith=query), then=Value(2)),
+                    When(nome__istartswith=query, then=Value(3)),
+                    default=Value(4),
+                    output_field=IntegerField()
+                )
+            ).order_by('relevancia', 'nome')
+            return qs[:40]
         return qs
 
 

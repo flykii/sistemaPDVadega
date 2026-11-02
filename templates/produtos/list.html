@@ -29,7 +29,7 @@
             <div class="col-12 col-md-5">
                 <div class="input-group">
                     <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-                    <input type="text" id="filtro-q" name="q" value="{{ query }}" class="form-control" placeholder="Buscar por Nome, Código de Barras (EAN) ou SKU..." oninput="aplicarFiltrosProdutos()">
+                    <input type="text" id="filtro-q" name="q" value="{{ query }}" class="form-control" placeholder="Buscar por Nome, Código de Barras (EAN) ou SKU..." oninput="debounceAplicarFiltros()">
                 </div>
             </div>
             <div class="col-12 col-md-3">
@@ -57,7 +57,19 @@
     <!-- TABELA DE PRODUTOS -->
     <div class="card card-custom p-0 border-0 shadow-sm rounded-4 overflow-hidden mb-4">
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0" style="table-layout: fixed; width: 100%; min-width: 1120px;">
+                <colgroup>
+                    <col style="width: 120px;">  <!-- Código / EAN -->
+                    <col style="width: 250px;">  <!-- Produto -->
+                    <col style="width: 140px;">  <!-- Categoria -->
+                    <col style="width: 90px;">   <!-- Custo -->
+                    <col style="width: 80px;">   <!-- Margem -->
+                    <col style="width: 90px;">   <!-- Venda -->
+                    <col style="width: 100px;">  <!-- Lucro Unit. -->
+                    <col style="width: 140px;">  <!-- Estoque Atual -->
+                    <col style="width: 80px;">   <!-- Status -->
+                    <col style="width: 110px;">  <!-- Ações -->
+                </colgroup>
                 <thead class="table-light">
                     <tr>
                         <th class="ps-3">Código / EAN</th>
@@ -142,6 +154,12 @@
     </div>
 </div>
 <script>
+let timerFiltroProdutos = null;
+function debounceAplicarFiltros() {
+    clearTimeout(timerFiltroProdutos);
+    timerFiltroProdutos = setTimeout(aplicarFiltrosProdutos, 120);
+}
+
 function aplicarFiltrosProdutos() {
     const termoBusca = document.getElementById('filtro-q').value.toLowerCase().trim();
     const categoriaId = document.getElementById('filtro-categoria').value;

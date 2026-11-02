@@ -24,7 +24,9 @@ def pdv_front_view(request):
 
     from .services import SaleService
     grupos_produtos_rapidos = SaleService.obter_produtos_rapidos_agrupados(empresa)
-    clientes = Cliente.objects.filter(empresa=empresa, ativo=True)
+    clientes = Cliente.objects.filter(empresa=empresa, ativo=True).only(
+        'id', 'nome', 'saldo_devedor', 'limite_credito'
+    ).order_by('nome')
 
     import json
     from apps.empresas.models import ConfiguracaoAtalhoPDV

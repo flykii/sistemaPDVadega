@@ -152,8 +152,12 @@ body[data-page="pdv"] .product-card-item .badge {
     color: var(--cor-pdv-preco, #22c55e);
 }
 
-body[data-page="pdv"] .pdv-cart-table-wrapper table td {
-    font-size: var(--pdv-fonte-itens, 1.0rem);
+body[data-page="pdv"] .pdv-cart-table-wrapper table td,
+body[data-page="pdv"] .pdv-cart-table-wrapper table th {
+    font-size: 0.86rem;
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    vertical-align: middle;
 }
 
 /* Botões de Ação Secundários do PDV (Compactos e Coloridos) */

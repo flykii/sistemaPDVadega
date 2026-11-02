@@ -54,15 +54,22 @@
                     </div>
                 </div>
 
-                <div class="pdv-cart-table-wrapper" style="min-height: 300px; max-height: 480px; overflow-y: auto;">
-                    <table class="table table-hover align-middle mb-0">
+                <div class="pdv-cart-table-wrapper" style="min-height: 280px; max-height: 460px; overflow-y: auto;">
+                    <table class="table table-sm table-hover align-middle mb-0" style="table-layout: fixed; width: 100%;">
+                        <colgroup>
+                            <col style="width: 42%;">
+                            <col style="width: 125px;">
+                            <col style="width: 16%;">
+                            <col style="width: 16%;">
+                            <col style="width: 55px;">
+                        </colgroup>
                         <thead>
                             <tr class="table-light">
-                                <th>Produto</th>
-                                <th style="width: 140px;" class="text-center">Quantidade</th>
-                                <th>Unitário</th>
-                                <th>Subtotal</th>
-                                <th class="text-end">Ação</th>
+                                <th class="py-1">Produto</th>
+                                <th class="text-center py-1">Quantidade</th>
+                                <th class="py-1">Unitário</th>
+                                <th class="py-1">Subtotal</th>
+                                <th class="text-end py-1">Ação</th>
                             </tr>
                         </thead>
                         <tbody id="cart-table-body">
@@ -78,28 +85,30 @@
             </div>
 
             <!-- Grade de Produtos Rápidos na parte inferior agrupada por Letra -->
-            <div class="mt-3 pt-3 border-top">
-                <h6 class="fw-bold text-muted text-uppercase mb-2"><i class="bi bi-grid-3x3-gap-fill me-1"></i>Produtos Rápidos</h6>
-                <div class="produtos-rapidos-container overflow-auto pe-1" style="max-height: 200px;">
+            <div class="mt-2 pt-2 border-top">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <h6 class="fw-bold text-muted text-uppercase mb-0 small"><i class="bi bi-grid-3x3-gap-fill me-1"></i>Produtos Rápidos</h6>
+                </div>
+                <div class="produtos-rapidos-container overflow-auto pe-1" style="max-height: 160px;">
                     {% for grupo in grupos_produtos_rapidos %}
-                    <div class="mb-3">
-                        <div class="d-flex align-items-center mb-2">
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-bold px-2 py-1 fs-6">{{ grupo.letra }}</span>
+                    <div class="mb-2">
+                        <div class="d-flex align-items-center mb-1">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-bold px-2 py-0" style="font-size: 0.74rem; line-height: 1.3;">{{ grupo.letra }}</span>
                             <hr class="flex-grow-1 ms-2 my-0 text-muted opacity-25">
                         </div>
-                        <div class="row g-2">
+                        <div class="row g-1">
                             {% for prod in grupo.produtos %}
                             <div class="col-6 col-sm-4 col-md-3">
-                                <div class="product-card-item d-flex flex-column justify-content-between p-2 rounded border bg-light cursor-pointer hover-lift"
-                                     style="cursor: pointer; min-height: 75px;"
+                                <div class="product-card-item d-flex flex-column justify-content-between rounded border bg-light cursor-pointer hover-lift shadow-sm"
+                                     style="cursor: pointer; height: 54px; padding: 5px 8px;"
                                      data-id="{{ prod.id }}"
                                      data-nome="{{ prod.nome }}"
                                      data-codigo="{{ prod.codigo_barras }}"
                                      data-preco="{{ prod.preco_venda|stringformat:'.2f' }}"
                                      onclick="adicionarProdutoCard(this)">
-                                    <strong class="d-block text-truncate small text-dark" title="{{ prod.nome }}">{{ prod.nome }}</strong>
-                                    <div class="text-end mt-1">
-                                        <span class="badge bg-primary fw-bold">R$ {{ prod.preco_venda }}</span>
+                                    <strong class="d-block text-truncate text-dark" style="font-size: 0.82rem; line-height: 1.35; padding-bottom: 2px;" title="{{ prod.nome }}">{{ prod.nome }}</strong>
+                                    <div class="text-end">
+                                        <span class="badge bg-primary fw-bold" style="font-size: 0.74rem; padding: 2px 6px;">R$ {{ prod.preco_venda }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -539,16 +548,20 @@
     let searchTimeout = null;
     let currentResults = [];
     let selectedIndex = -1;
+    let lastInputTime = 0;
 
     const barcodeInput = document.getElementById('barcode-input');
     const dropdown = document.getElementById('search-results-dropdown');
 
     // Autocomplete da busca por nome / código
+    // Rigoroso: debounce maior para digitação manual vs bipe rápido de leitor
     barcodeInput.addEventListener('input', function() {
         const query = this.value.trim();
         clearTimeout(searchTimeout);
         selectedIndex = -1;
+        lastInputTime = Date.now();
 
+        // Fecha dropdown imediatamente se campo vazio
         if (query.length === 0) {
             dropdown.classList.add('d-none');
             dropdown.innerHTML = '';
@@ -556,6 +569,7 @@
             return;
         }
 
+        // Debounce: 280ms para digitação manual (evita lag e chamadas excessivas)
         searchTimeout = setTimeout(async () => {
             try {
                 const resp = await fetch(`/api/v1/produtos/?q=${encodeURIComponent(query)}`);
@@ -565,7 +579,7 @@
             } catch (err) {
                 console.error('Erro na busca ao vivo:', err);
             }
-        }, 100);
+        }, 280);
     });
 
     function renderDropdown(produtos) {
@@ -664,16 +678,16 @@
             return;
         }
 
-        // 2. Se a pesquisa já possui resultados visíveis em memória no dropdown:
-        // Prioriza match exato por código de barras/SKU ou utiliza automaticamente o PRIMEIRO resultado
+        const qLower = query.toLowerCase();
+
+        // 2. Se já temos resultados em memória no dropdown, verifica se há match exato de SKU ou Código
         if (currentResults && currentResults.length > 0) {
-            const exato = currentResults.find(p => 
-                (p.codigo_barras && String(p.codigo_barras).trim().toLowerCase() === query.toLowerCase()) ||
-                (p.sku && String(p.sku).trim().toLowerCase() === query.toLowerCase())
+            const exatoMemoria = currentResults.find(p =>
+                (p.codigo_barras && String(p.codigo_barras).trim().toLowerCase() === qLower) ||
+                (p.sku && String(p.sku).trim().toLowerCase() === qLower)
             );
-            const produtoParaAdicionar = exato || currentResults[0];
-            if (produtoParaAdicionar) {
-                selecionarProdutoDropdown(produtoParaAdicionar);
+            if (exatoMemoria) {
+                selecionarProdutoDropdown(exatoMemoria);
                 return;
             }
         }
@@ -683,7 +697,7 @@
 
         let produtoEncontrado = null;
 
-        // 3. Se não estava em memória, consulta a API online
+        // 3. Consulta à API com prioridade para match exato (SKU ou Código de Barras)
         if (navigator.onLine) {
             try {
                 const resp = await fetch(`/api/v1/produtos/?q=${encodeURIComponent(query)}`);
@@ -691,11 +705,19 @@
                     const data = await resp.json();
                     const produtos = data.results || data;
                     if (produtos && produtos.length > 0) {
-                        const exato = produtos.find(p => 
-                            (p.codigo_barras && String(p.codigo_barras).trim().toLowerCase() === query.toLowerCase()) ||
-                            (p.sku && String(p.sku).trim().toLowerCase() === query.toLowerCase())
+                        // Prioridade 1: match exato por código de barras ou SKU (insensível a maiúsculas)
+                        const exato = produtos.find(p =>
+                            (p.codigo_barras && String(p.codigo_barras).trim().toLowerCase() === qLower) ||
+                            (p.sku && String(p.sku).trim().toLowerCase() === qLower)
                         );
-                        produtoEncontrado = exato || produtos[0];
+                        // Prioridade 2: resultado único (sem ambiguidade)
+                        produtoEncontrado = exato || (produtos.length === 1 ? produtos[0] : null);
+                        // Prioridade 3: se houver resultados mas nenhum exato, abre o dropdown para o operador escolher
+                        if (!produtoEncontrado && produtos.length > 0) {
+                            currentResults = produtos;
+                            renderDropdown(produtos);
+                            return;
+                        }
                     }
                 }
             } catch (e) {
@@ -708,11 +730,16 @@
             try {
                 const listaOffline = await window.pdvOfflineDB.buscarProdutoOffline(query);
                 if (listaOffline && listaOffline.length > 0) {
-                    const exato = listaOffline.find(p => 
-                        (p.codigo_barras && String(p.codigo_barras).trim().toLowerCase() === query.toLowerCase()) ||
-                        (p.sku && String(p.sku).trim().toLowerCase() === query.toLowerCase())
+                    const exato = listaOffline.find(p =>
+                        (p.codigo_barras && String(p.codigo_barras).trim().toLowerCase() === qLower) ||
+                        (p.sku && String(p.sku).trim().toLowerCase() === qLower)
                     );
-                    produtoEncontrado = exato || listaOffline[0];
+                    produtoEncontrado = exato || (listaOffline.length === 1 ? listaOffline[0] : null);
+                    if (!produtoEncontrado && listaOffline.length > 0) {
+                        currentResults = listaOffline;
+                        renderDropdown(listaOffline);
+                        return;
+                    }
                 }
             } catch (errOffline) {
                 console.warn('[PWA/BIP] Consulta offline:', errOffline);

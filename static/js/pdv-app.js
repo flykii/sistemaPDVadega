@@ -763,21 +763,21 @@ class PDVApp {
                     `;
                 } else {
                     tr.innerHTML = `
-                        <td>
-                            <strong class="text-dark d-block">${item.nome}</strong>
-                            <small class="text-muted font-monospace">${item.codigo_barras || 'S/ Código'}</small>
+                        <td class="py-1">
+                            <strong class="text-dark d-block text-truncate" style="font-size: 0.85rem; line-height: 1.15;" title="${item.nome}">${item.nome}</strong>
+                            <small class="text-muted font-monospace" style="font-size: 0.72rem;">${item.codigo_barras || item.sku || 'S/ Código'}</small>
                         </td>
-                        <td class="text-center">
-                            <div class="input-group input-group-sm justify-content-center" style="max-width: 130px; margin: 0 auto;">
-                                <button class="btn btn-outline-secondary" type="button" onclick="pdvApp.updateItemQuantity(${idx}, ${item.quantidade - 1})">-</button>
-                                <input type="number" class="form-control text-center fw-bold" value="${item.quantidade}" min="0.001" step="any" onchange="pdvApp.updateItemQuantity(${idx}, this.value)">
-                                <button class="btn btn-outline-secondary" type="button" onclick="pdvApp.updateItemQuantity(${idx}, ${item.quantidade + 1})">+</button>
+                        <td class="text-center py-1">
+                            <div class="input-group input-group-sm justify-content-center" style="max-width: 105px; margin: 0 auto;">
+                                <button class="btn btn-outline-secondary py-0 px-2" style="font-size: 0.8rem; line-height: 1;" type="button" onclick="pdvApp.updateItemQuantity(${idx}, ${item.quantidade - 1})">-</button>
+                                <input type="number" class="form-control text-center fw-bold py-0 px-1" style="height: 26px; font-size: 0.82rem;" value="${item.quantidade}" min="0.001" step="any" onchange="pdvApp.updateItemQuantity(${idx}, this.value)">
+                                <button class="btn btn-outline-secondary py-0 px-2" style="font-size: 0.8rem; line-height: 1;" type="button" onclick="pdvApp.updateItemQuantity(${idx}, ${item.quantidade + 1})">+</button>
                             </div>
                         </td>
-                        <td class="fw-bold">R$ ${item.preco_venda.toFixed(2).replace('.', ',')}</td>
-                        <td class="fw-bold text-success">R$ ${item.subtotal.toFixed(2).replace('.', ',')}</td>
-                        <td class="text-end">
-                            <button class="btn btn-outline-danger btn-sm py-0 px-2" onclick="pdvApp.removeItem(${idx})">
+                        <td class="fw-bold py-1" style="font-size: 0.85rem;">R$ ${item.preco_venda.toFixed(2).replace('.', ',')}</td>
+                        <td class="fw-bold text-success py-1" style="font-size: 0.85rem;">R$ ${item.subtotal.toFixed(2).replace('.', ',')}</td>
+                        <td class="text-end py-1">
+                            <button class="btn btn-outline-danger btn-sm py-0 px-2" style="font-size: 0.78rem;" onclick="pdvApp.removeItem(${idx})" title="Remover item">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </td>
