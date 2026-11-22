@@ -11,3 +11,4 @@ staticfiles/
 postgres_data/
 .claude/
 scratch/
+backups/
