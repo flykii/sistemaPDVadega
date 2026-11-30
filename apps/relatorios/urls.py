@@ -5,7 +5,7 @@ from .views import (
     relatorio_caixas_view, relatorio_estoque_view, relatorio_movimentacoes_estoque_view,
     relatorio_despesas_view, relatorio_crediario_view, relatorio_reposicao_view,
     exportar_relatorio_csv_view, auditoria_view,
-    relatorio_terceiros_view, produto_terceiro_form_view
+    relatorio_terceiros_view, produto_terceiro_form_view, registrar_repasse_view
 )
 
 urlpatterns = [
@@ -22,6 +22,7 @@ urlpatterns = [
     path('despesas/', relatorio_despesas_view, name='relatorio_despesas'),
     path('crediario/', relatorio_crediario_view, name='relatorio_crediario'),
     path('terceiros/', relatorio_terceiros_view, name='relatorio_terceiros'),
+    path('terceiros/repasse/', registrar_repasse_view, name='registrar_repasse'),
     path('terceiros/produtos/novo/', produto_terceiro_form_view, name='produto_terceiro_novo'),
     path('terceiros/produtos/<int:pk>/editar/', produto_terceiro_form_view, name='produto_terceiro_editar'),
     path('exportar/<str:relatorio_tipo>/', exportar_relatorio_csv_view, name='exportar_relatorio_csv'),

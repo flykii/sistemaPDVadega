@@ -1,0 +1,92 @@
+<!-- Repasse a terceiros: o que é devido e a baixa de cada pagamento -->
+<div class="card card-custom p-4 border-0 shadow-sm mb-4 d-print-none">
+    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-cash-stack text-warning me-2"></i>Repasses a Pagar</h5>
+    <p class="text-muted small">Vendas do período filtrado acima que ainda não tiveram o repasse confirmado.</p>
+
+    {% for g in repasses_pendentes %}
+    <div class="border rounded p-3 mb-2">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <strong>{{ g.nome }}</strong>
+                <small class="d-block text-muted">{{ g.quantidade|floatformat:0 }} item(ns) · {{ g.produtos|join:", "|truncatechars:120 }}</small>
+                <small class="d-block text-muted">Vendido R$ {{ g.vendido|floatformat:2 }}</small>
+            </div>
+            <div class="text-end">
+                <span class="fs-5 fw-bold d-block">A repassar: R$ {{ g.devido|floatformat:2 }}</span>
+                <button class="btn btn-sm btn-primary fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#repasse{{ g.fornecedor_id }}">Dar OK</button>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'registrar_repasse' %}" class="collapse mt-3" id="repasse{{ g.fornecedor_id }}"
+              onsubmit="return confirm('Confirmar o repasse? Esta ação não pode ser desfeita pela tela.');">
+            {% csrf_token %}
+            <input type="hidden" name="fornecedor_id" value="{{ g.fornecedor_id }}">
+            <input type="hidden" name="periodo" value="{{ p_info.periodo }}">
+            <input type="hidden" name="data_inicio" value="{{ p_info.data_inicio_str }}">
+            <input type="hidden" name="data_fim" value="{{ p_info.data_fim_str }}">
+            <input type="hidden" name="valor_conferido" value="{{ g.devido|stringformat:'.2f' }}">
+            <div class="row g-2">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">% do terceiro</label>
+                    <input type="number" step="0.01" min="0" max="100" name="percentual" class="form-control" placeholder="manter"
+                           data-vendido="{{ g.vendido|stringformat:'.2f' }}" data-devido="{{ g.devido|stringformat:'.2f' }}"
+                           oninput="this.form.valor_pago.value = this.value === '' ? this.dataset.devido : (this.dataset.vendido * this.value / 100).toFixed(2)">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">Valor pago (R$)</label>
+                    <input type="number" step="0.01" min="0" name="valor_pago" class="form-control fw-bold" value="{{ g.devido|stringformat:'.2f' }}">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small fw-bold">Data do pagamento</label>
+                    <input type="date" name="data_pagamento" class="form-control" value="{{ hoje_iso }}" max="{{ hoje_iso }}" required>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small fw-bold">Como pagou</label>
+                    <select name="forma_pagamento" class="form-select">
+                        {% for valor, rotulo in formas_repasse %}
+                        <option value="{{ valor }}" {% if valor == 'PIX' %}selected{% endif %}>{{ rotulo }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-success fw-bold w-100">Confirmar</button>
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="pago_por_fora" id="porfora{{ g.fornecedor_id }}">
+                        <label class="form-check-label small" for="porfora{{ g.fornecedor_id }}">
+                            Já foi pago de outra forma (ex.: crédito de recarga comprado antes e lançado como mercadoria). Só dá baixa, sem tirar dinheiro de novo.
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <input type="text" name="observacao" class="form-control form-control-sm" maxlength="255" placeholder="Observação (opcional)">
+                </div>
+            </div>
+        </form>
+    </div>
+    {% empty %}
+    <p class="text-muted mb-0">Nenhum repasse pendente no período.</p>
+    {% endfor %}
+
+    {% if repasses_historico %}
+    <h6 class="fw-bold mt-3">Últimos repasses confirmados</h6>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Pago em</th><th>Terceiro</th><th>Vendas de</th><th class="text-end">Calculado</th><th class="text-end">Pago</th><th>Observação</th></tr></thead>
+            <tbody>
+                {% for r in repasses_historico %}
+                <tr>
+                    <td>{{ r.data_pagamento|date:"d/m/Y" }}</td>
+                    <td>{{ r.terceiro_nome }}</td>
+                    <td>{{ r.vendas_de|date:"d/m" }} a {{ r.vendas_ate|date:"d/m/Y" }}</td>
+                    <td class="text-end">R$ {{ r.valor_calculado|floatformat:2 }}</td>
+                    <td class="text-end">{% if r.pago_por_fora %}<span class="badge bg-secondary">Pago por fora</span>{% else %}R$ {{ r.valor_pago|floatformat:2 }}{% endif %}</td>
+                    <td class="small text-muted">{{ r.observacao }}{% if r.tem_venda_cancelada %} <span class="badge bg-danger">Há venda cancelada depois do repasse</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>

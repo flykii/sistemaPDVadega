@@ -266,6 +266,36 @@ class PagamentoContaPagar(TenantModelMixin):
         return f"Pagamento Despesa #{self.id} - R$ {self.valor} ({self.forma_pagamento})"
 
 
+class RepasseTerceiro(TenantModelMixin):
+    """Baixa do repasse devido a um terceiro, com as vendas que ela quitou."""
+    fornecedor = models.ForeignKey(Fornecedor, on_delete=models.SET_NULL, null=True, blank=True, related_name='repasses')
+    terceiro_nome = models.CharField('Terceiro', max_length=200)
+    itens = models.ManyToManyField('vendas.ItemVenda', related_name='repasses')
+    vendas_de = models.DateField('Vendas de')
+    vendas_ate = models.DateField('Vendas até')
+    valor_vendido = models.DecimalField('Valor Vendido (R$)', max_digits=12, decimal_places=2)
+    valor_calculado = models.DecimalField('Repasse Calculado (R$)', max_digits=12, decimal_places=2)
+    percentual_informado = models.DecimalField('Percentual Informado (%)', max_digits=5, decimal_places=2, null=True, blank=True)
+    valor_pago = models.DecimalField('Valor Pago (R$)', max_digits=12, decimal_places=2)
+    pago_por_fora = models.BooleanField('Já pago de outra forma', default=False)
+    data_pagamento = models.DateField('Data do Pagamento')
+    conta_pagar = models.ForeignKey('ContaPagar', on_delete=models.SET_NULL, null=True, blank=True, related_name='repasses')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='repasses_registrados')
+    observacao = models.CharField('Observação', max_length=255, blank=True)
+
+    class Meta:
+        verbose_name = 'Repasse a Terceiro'
+        verbose_name_plural = 'Repasses a Terceiros'
+        ordering = ['-data_pagamento', '-id']
+
+    def __str__(self):
+        return f"{self.terceiro_nome} - R$ {self.valor_pago} em {self.data_pagamento:%d/%m/%Y}"
+
+    @property
+    def tem_venda_cancelada(self) -> bool:
+        return self.itens.filter(venda__status='CANCELADA').exists()
+
+
 class FluxoCaixa(TenantModelMixin):
     TIPO_CHOICES = [
         ('ENTRADA', 'Entrada'),

@@ -11,7 +11,13 @@ from django.db.models import Sum, Count, F, ExpressionWrapper, DecimalField
 from apps.vendas.models import Venda, ItemVenda, PagamentoVenda
 from apps.produtos.models import Produto, Categoria, MovimentacaoEstoque
 from apps.produtos.services import StockService
-from apps.financeiro.models import FluxoCaixa, ContaPagar, ContaReceber
+from apps.financeiro.models import FluxoCaixa, ContaPagar, ContaReceber, PagamentoContaPagar, RepasseTerceiro
+from apps.financeiro.repasse import RepasseService
+from apps.core.operational_day import get_operational_today
+from apps.usuarios.permissions import permissao_required
+from django.urls import reverse
+from django.utils.dateparse import parse_date
+from urllib.parse import urlencode
 from apps.clientes.models import Cliente, Fornecedor
 from apps.caixas.models import Caixa, SessaoCaixa
 from apps.usuarios.models import Usuario
@@ -616,7 +622,18 @@ def relatorio_terceiros_view(request):
     terceiros = Fornecedor.objects.filter(empresa=empresa, ativo=True).order_by('nome_fantasia', 'razao_social')
     produtos_terceiros = Produto.objects.filter(empresa=empresa, is_produto_terceiro=True).order_by('nome')
 
+    contexto_repasse = {}
+    if request.user.pode_operar_financeiro:
+        contexto_repasse = {
+            'repasses_pendentes': RepasseService.pendencias(
+                empresa, p_info['start_datetime'], p_info['end_datetime']),
+            'repasses_historico': RepasseTerceiro.objects.filter(empresa=empresa)[:15],
+            'formas_repasse': PagamentoContaPagar.FORMA_CHOICES,
+            'hoje_iso': get_operational_today().isoformat(),
+        }
+
     return render(request, 'relatorios/relatorio_terceiros.html', {
+        **contexto_repasse,
         'p_info': p_info,
         'dados': dados_relatorio,
         'terceiros': terceiros,
@@ -625,6 +642,47 @@ def relatorio_terceiros_view(request):
         'produto_id': produto_id,
         'status_ativo': status_ativo,
     })
+
+
+@login_required
+@permissao_required('pode_operar_financeiro')
+def registrar_repasse_view(request):
+    empresa = request.tenant or request.user.empresa
+    if request.method != 'POST':
+        return redirect('relatorio_terceiros')
+
+    dados = request.POST
+    p_info = ReportService.parse_periodo(
+        dados.get('periodo', 'mes_atual'), dados.get('data_inicio', ''), dados.get('data_fim', '')
+    )
+    forma = dados.get('forma_pagamento', 'PIX')
+    try:
+        if forma not in dict(PagamentoContaPagar.FORMA_CHOICES):
+            raise ValueError("Forma de pagamento inválida.")
+        percentual = dados.get('percentual', '').strip()
+        data_pagamento = parse_date(dados.get('data_pagamento', ''))
+        if not data_pagamento:
+            raise ValueError("Informe a data do pagamento.")
+        repasse = RepasseService.registrar(
+            empresa=empresa, usuario=request.user,
+            fornecedor_id=int(dados.get('fornecedor_id', '0')),
+            start_dt=p_info['start_datetime'], end_dt=p_info['end_datetime'],
+            valor_conferido=safe_decimal(dados.get('valor_conferido'), '-1'),
+            valor_pago=safe_decimal(dados.get('valor_pago'), '0.00'),
+            data_pagamento=data_pagamento, forma_pagamento=forma,
+            pago_por_fora=dados.get('pago_por_fora') == 'on',
+            percentual=safe_decimal(percentual, '0') if percentual else None,
+            sessao_caixa=SessaoCaixa.objects.filter(
+                empresa=empresa, operador=request.user, status='ABERTA'
+            ).first() if forma == 'DINHEIRO' else None,
+            observacao=dados.get('observacao', ''),
+        )
+        messages.success(request, f"Repasse a {repasse.terceiro_nome} confirmado.")
+    except ValueError as e:
+        messages.error(request, str(e))
+
+    consulta = urlencode({k: dados.get(k, '') for k in ('periodo', 'data_inicio', 'data_fim')})
+    return redirect(f"{reverse('relatorio_terceiros')}?{consulta}")
 
 
 @login_required

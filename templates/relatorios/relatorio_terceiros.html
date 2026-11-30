@@ -110,6 +110,8 @@
         </form>
     </div>
 
+    {% if user.pode_operar_financeiro %}{% include 'components/repasse_terceiros.html' %}{% endif %}
+
     <!-- 8 CARDS DE RESUMO -->
     <!-- Bloco 1: Estoque Atual (Cards 1 a 4) -->
     <div class="mb-2">

@@ -34,6 +34,7 @@
                     <tr class="table-light fw-bold"><td>= Resultado operacional</td><td class="text-end">R$ {{ dre.resultado_operacional|floatformat:2 }}</td></tr>
                     <tr><td class="ps-3 text-muted">(−) Juros, multas e tarifas bancárias</td><td class="text-end text-muted">R$ {{ dre.despesas_financeiras|floatformat:2 }}</td></tr>
                     <tr><td class="ps-3 text-muted">(−) Descontos no recebimento de fiado (inclui sócios)</td><td class="text-end text-muted">R$ {{ dre.descontos_fiado|floatformat:2 }}</td></tr>
+                    {% if dre.ajuste_repasse %}<tr><td class="ps-3 text-muted">(−) Diferença no repasse a terceiros (negativo = pagou menos)</td><td class="text-end text-muted">R$ {{ dre.ajuste_repasse|floatformat:2 }}</td></tr>{% endif %}
                     {% if dre.desconto_antecipacao %}<tr><td class="ps-3 text-muted">(+) Desconto ganho ao antecipar parcelas</td><td class="text-end text-muted">R$ {{ dre.desconto_antecipacao|floatformat:2 }}</td></tr>{% endif %}
                     <tr class="fw-bold fs-5 {% if dre.lucro_liquido >= 0 %}table-success{% else %}table-danger{% endif %}">
                         <td>= {% if dre.lucro_liquido >= 0 %}Lucro líquido{% else %}Prejuízo{% endif %}</td>

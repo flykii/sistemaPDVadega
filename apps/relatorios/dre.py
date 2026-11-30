@@ -15,7 +15,7 @@ from django.db.models import F, Q, Sum
 from apps.caixas.models import MovimentacaoCaixa
 from apps.core.operational_day import get_operational_today
 from apps.financeiro.models import (
-    ContaPagar, DespesaRecorrente, PagamentoContaPagar, PagamentoContaReceber
+    ContaPagar, DespesaRecorrente, PagamentoContaPagar, PagamentoContaReceber, RepasseTerceiro
 )
 from apps.produtos.models import MovimentacaoEstoque
 from apps.vendas.models import ItemVenda, PagamentoVenda
@@ -160,7 +160,17 @@ class DreService:
         resultado_operacional = lucro_bruto - taxas_estimadas - taxas - operacionais - pessoal
 
         financeiras = grupos['FINANCEIRA']
-        lucro_liquido = resultado_operacional - financeiras - descontos_fiado + ganho_antecipacao
+        # O repasse calculado já está no CMV: aqui entra só o que foi pago a mais ou a menos
+        ajuste_repasse = _soma(
+            r.valor_pago - r.valor_calculado
+            for r in RepasseTerceiro.objects.filter(
+                empresa=empresa, pago_por_fora=False,
+                data_pagamento__gte=d_inicio, data_pagamento__lte=d_fim,
+            )
+        )
+        lucro_liquido = (
+            resultado_operacional - financeiras - descontos_fiado + ganho_antecipacao - ajuste_repasse
+        )
 
         def pct(valor):
             return float(valor / receita_liquida * 100) if receita_liquida > ZERO else 0.0
@@ -183,6 +193,7 @@ class DreService:
             'resultado_operacional': resultado_operacional,
             'despesas_financeiras': financeiras,
             'descontos_fiado': descontos_fiado,
+            'ajuste_repasse': ajuste_repasse,
             'lucro_liquido': lucro_liquido,
             'margem_liquida_pct': pct(lucro_liquido),
             # Todas as despesas que reduzem o resultado, depois do lucro bruto
