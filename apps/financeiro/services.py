@@ -380,6 +380,10 @@ class FinancialService:
             dia_venc = min(rec.dia_vencimento, ultimo_dia)
             data_venc = date(ano, mes, dia_venc)
 
+            data_competencia = primeiro_dia_mes
+            if rec.refere_mes_anterior:
+                data_competencia = (primeiro_dia_mes - timedelta(days=1)).replace(day=1)
+
             conta = ContaPagar.objects.create(
                 empresa=empresa,
                 despesa_recorrente=rec,
@@ -390,7 +394,7 @@ class FinancialService:
                 valor=rec.valor_estimado,
                 valor_original=rec.valor_estimado,
                 valor_pago=Decimal('0.00'),
-                data_competencia=primeiro_dia_mes,
+                data_competencia=data_competencia,
                 data_vencimento=data_venc,
                 usuario=usuario,
                 status='ABERTA',
@@ -411,7 +415,8 @@ class FinancialService:
         forma_pagamento: str = 'DINHEIRO',
         sessao_caixa = None,
         usuario = None,
-        observacao: str = ''
+        observacao: str = '',
+        quitar_com_desconto: bool = False
     ) -> PagamentoContaPagar:
         val_pago_dec = Decimal(str(valor_pago)).quantize(Decimal('0.01'))
         if val_pago_dec <= Decimal('0.00'):
@@ -468,6 +473,10 @@ class FinancialService:
         conta_db.valor_pago += val_pago_dec
         conta_db.forma_pagamento = forma_pagamento
         conta_db.sessao_caixa = sessao_caixa
+
+        # Quitação antecipada ou negociada: o que faltou é desconto, não dívida em aberto
+        if quitar_com_desconto:
+            conta_db.desconto_obtido = Decimal(str(conta_db.desconto_obtido)) + conta_db.saldo
 
         if conta_db.saldo <= Decimal('0.00'):
             conta_db.status = 'PAGA'

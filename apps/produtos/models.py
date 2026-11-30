@@ -40,6 +40,10 @@ class Produto(TenantModelMixin):
     descricao = models.TextField('Descrição / Detalhes', blank=True)
     
     preco_custo = models.DecimalField('Preço de Custo (R$)', max_digits=12, decimal_places=3, default=0.00)
+    custo_medio = models.DecimalField(
+        'Custo Médio (R$)', max_digits=12, decimal_places=3, null=True, blank=True,
+        help_text="Média ponderada das entradas com custo. Vazio: usa o preço de custo."
+    )
     margem_lucro = models.DecimalField('Margem de Lucro Bruto (%)', max_digits=6, decimal_places=2, default=30.00, help_text="Cálculo base: Venda = Custo / (1 - (Margem/100))")
     preco_venda = models.DecimalField('Preço de Venda (R$)', max_digits=12, decimal_places=2, default=0.00)
     
@@ -110,6 +114,25 @@ class Produto(TenantModelMixin):
     def valor_estoque_custo(self) -> Decimal:
         return self.estoque_atual * self.preco_custo
 
+    @property
+    def custo_vigente(self) -> Decimal:
+        """
+        Custo usado nas próximas vendas. `preco_custo` continua sendo o último valor pago.
+        Produto de terceiro usa sempre o repasse.
+        """
+        if not self.is_produto_terceiro and self.custo_medio and self.custo_medio > 0:
+            return self.custo_medio
+        return self.preco_custo
+
+    def _custo_corrigido_manualmente(self) -> bool:
+        if not self.pk or self.custo_medio is None or getattr(self, '_entrada_de_estoque', False):
+            return False
+        gravado = Produto.objects.filter(pk=self.pk).values_list('preco_custo', flat=True).first()
+        if gravado is None:
+            return False
+        milesimo = Decimal('0.001')
+        return Decimal(str(self.preco_custo)).quantize(milesimo) != gravado.quantize(milesimo)
+
     def save(self, *args, **kwargs):
         if self.nome:
             self.nome = self.nome.upper()
@@ -129,6 +152,9 @@ class Produto(TenantModelMixin):
                 self.preco_venda = calculate_sale_price(self.preco_custo, self.margem_lucro)
             elif self.preco_venda > 0:
                 self.margem_lucro = calculate_margin_percent(self.preco_custo, self.preco_venda)
+        # Alterar o custo à mão (cadastro ou importação) é uma correção: a média recomeça dele
+        if self.is_produto_terceiro or self._custo_corrigido_manualmente():
+            self.custo_medio = None
         super().save(*args, **kwargs)
 
 

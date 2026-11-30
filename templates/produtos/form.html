@@ -111,6 +111,15 @@
                         </div>
                     </div>
 
+                    <div class="form-text mt-2">
+                        O preço de custo é o último valor pago.
+                        {% if produto and not produto.is_produto_terceiro %}
+                            Nas próximas vendas o lucro usa o custo médio:
+                            <strong>R$ {{ produto.custo_vigente|floatformat:3 }}</strong>.
+                        {% endif %}
+                        A média é calculada nas entradas pela tela de Compras. Se você alterar o custo aqui, ela recomeça deste valor.
+                    </div>
+
                     <div class="alert alert-success mt-3 mb-0 d-flex justify-content-between align-items-center">
                         <span>Fórmula Aplicada: <strong>Custo / (1 - (Margem/100))</strong></span>
                         <span class="fs-6">Lucro Bruto Unitário: <strong id="display-lucro-real" class="fs-5 text-success">{% if produto %}R$ {{ produto.lucro_real|floatformat:2 }}{% else %}R$ 0,00{% endif %}</strong></span>

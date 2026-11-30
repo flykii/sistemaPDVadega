@@ -214,6 +214,9 @@
                                         <i class="bi bi-cash-coin me-1"></i> Pagar
                                     </a>
                                 {% endif %}
+                                {% if c.status == 'PAGA' or c.status == 'PAGO' %}
+                                    <a href="{% url 'despesa_editar' c.id %}" class="btn btn-sm btn-outline-secondary" title="Classificar (categoria e data da despesa)"><i class="bi bi-tag"></i></a>
+                                {% endif %}
                                 {% if c.status != 'PAGA' and c.status != 'PAGO' and c.status != 'CANCELADA' %}
                                     <a href="{% url 'despesa_editar' c.id %}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
                                     {% if c.valor_pago == 0 %}

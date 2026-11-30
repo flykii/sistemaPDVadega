@@ -184,7 +184,7 @@ class SaleService:
                 itens_para_criar.append({
                     'produto': produto,
                     'quantidade': quant,
-                    'preco_custo_unitario': produto.preco_custo,
+                    'preco_custo_unitario': produto.custo_vigente,
                     'preco_venda_unitario': preco_venda_unit,
                     'subtotal': subtotal_item,
                 })

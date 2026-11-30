@@ -27,6 +27,16 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="grupo_dre" class="form-label fw-bold">Onde entra no resultado (DRE)</label>
+                    <select name="grupo_dre" id="grupo_dre" class="form-select">
+                        <option value="">Automático (despesa da loja, ou mercadoria pelo nome)</option>
+                        {% for codigo, nome in grupos_dre %}
+                        <option value="{{ codigo }}" {% if categoria.grupo_dre == codigo %}selected{% endif %}>{{ nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
                     <label for="descricao" class="form-label fw-bold">Descrição / Detalhes</label>
                     <textarea name="descricao" id="descricao" class="form-control" rows="3" placeholder="Finalidade dos lançamentos desta categoria...">{{ categoria.descricao|default:'' }}</textarea>
                 </div>

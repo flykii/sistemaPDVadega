@@ -29,6 +29,11 @@ class Empresa(models.Model):
     cor_fundo_geral = models.CharField('Cor Fundo Geral', max_length=20, default='#f8fafc')
     cor_fundo_paineis = models.CharField('Cor Fundo Painéis', max_length=20, default='#ffffff')
 
+    # Taxas descontadas pela maquininha, usadas para calcular a despesa no resultado
+    taxa_cartao_debito_pct = models.DecimalField('Taxa Débito (%)', max_digits=5, decimal_places=2, default=0)
+    taxa_cartao_credito_pct = models.DecimalField('Taxa Crédito (%)', max_digits=5, decimal_places=2, default=0)
+    taxa_pix_pct = models.DecimalField('Taxa PIX (%)', max_digits=5, decimal_places=2, default=0)
+
     ativo = models.BooleanField('Ativo', default=True)
     created_at = models.DateTimeField('Criado em', auto_now_add=True)
     updated_at = models.DateTimeField('Atualizado em', auto_now=True)

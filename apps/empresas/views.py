@@ -1,5 +1,6 @@
 import json
 import re
+from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
@@ -55,6 +56,33 @@ def configuracoes_view(request):
                 dados_posteriores={'nome_fantasia': empresa.nome_fantasia, 'cnpj': empresa.cnpj}
             )
             messages.success(request, "Dados da empresa atualizados com sucesso!")
+
+        # Taxas da maquininha (usadas no resultado do período)
+        elif action == 'salvar_taxas':
+            campos = ['taxa_cartao_debito_pct', 'taxa_cartao_credito_pct', 'taxa_pix_pct']
+            try:
+                novos = {c: Decimal((request.POST.get(c) or '0').replace(',', '.')) for c in campos}
+                if any(not v.is_finite() or v < 0 or v > 20 for v in novos.values()):
+                    raise InvalidOperation
+            except InvalidOperation:
+                messages.error(request, "Informe taxas entre 0 e 20%.")
+            else:
+                dados_anteriores = {c: str(getattr(empresa, c)) for c in campos}
+                for campo, valor in novos.items():
+                    setattr(empresa, campo, valor)
+                empresa.save()
+                AuditService.registrar(
+                    empresa=empresa,
+                    usuario=request.user,
+                    acao='USUARIO_ALTERADO',
+                    entidade='Empresa',
+                    entidade_id=empresa.id,
+                    descricao=f"Taxas da maquininha da empresa '{empresa.nome_fantasia}' atualizadas.",
+                    dados_anteriores=dados_anteriores,
+                    dados_posteriores={c: str(v) for c, v in novos.items()}
+                )
+                messages.success(request, "Taxas da maquininha salvas com sucesso!")
+            return redirect(f"{reverse('configuracoes')}#tab-dados")
 
         # 2. Salvar Identidade Visual (Logo / Favicon / Títulos)
         elif action == 'salvar_identidade_visual':

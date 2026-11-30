@@ -1,0 +1,81 @@
+<!-- Resultado (DRE) e movimento de dinheiro: duas visões que não se misturam -->
+{% if pendencias %}
+<div class="alert alert-warning border-0 shadow-sm mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <strong><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ pendencias|length }} ponto(s) podem distorcer o lucro deste período</strong>
+        <button class="btn btn-sm btn-outline-dark d-print-none" type="button" data-bs-toggle="collapse" data-bs-target="#listaPendencias">Ver detalhes</button>
+    </div>
+    <ul class="collapse mt-2 mb-0 small" id="listaPendencias">
+        {% for a in pendencias %}
+        <li><strong>{{ a.titulo }}:</strong> {{ a.texto }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <!-- DRE -->
+    <div class="col-12 col-lg-7">
+        <div class="card card-custom p-4 border-0 shadow-sm h-100">
+            <h5 class="fw-bold text-dark mb-0"><i class="bi bi-calculator text-primary me-2"></i>Resultado do Período (DRE gerencial)</h5>
+            <p class="text-muted small">Vendas do período e despesas que pertencem a ele (data da despesa), pagas ou não.</p>
+            <table class="table table-sm align-middle mb-0">
+                <tbody>
+                    <tr><td>Vendas brutas</td><td class="text-end">R$ {{ dre.receita_bruta|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">(−) Descontos nas vendas</td><td class="text-end text-muted">R$ {{ dre.descontos|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">(−) Impostos sobre as vendas</td><td class="text-end text-muted">R$ {{ dre.impostos|floatformat:2 }}</td></tr>
+                    <tr class="table-light fw-bold"><td>= Receita líquida</td><td class="text-end">R$ {{ dre.receita_liquida|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">(−) Custo das mercadorias vendidas</td><td class="text-end text-muted">R$ {{ dre.cmv|floatformat:2 }}</td></tr>
+                    <tr class="table-light fw-bold"><td>= Lucro bruto</td><td class="text-end">R$ {{ dre.lucro_bruto|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">(−) Taxas da maquininha (calculadas pela taxa configurada)</td><td class="text-end text-muted">R$ {{ dre.taxas_estimadas|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">(−) Outras taxas de cartão lançadas</td><td class="text-end text-muted">R$ {{ dre.taxas_pagamento|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">(−) Despesas da loja</td><td class="text-end text-muted">R$ {{ dre.despesas_operacionais|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">(−) Pessoas (salários, diárias, pró-labore)</td><td class="text-end text-muted">R$ {{ dre.despesas_pessoal|floatformat:2 }}</td></tr>
+                    <tr class="table-light fw-bold"><td>= Resultado operacional</td><td class="text-end">R$ {{ dre.resultado_operacional|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">(−) Juros, multas e tarifas bancárias</td><td class="text-end text-muted">R$ {{ dre.despesas_financeiras|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">(−) Descontos no recebimento de fiado (inclui sócios)</td><td class="text-end text-muted">R$ {{ dre.descontos_fiado|floatformat:2 }}</td></tr>
+                    {% if dre.desconto_antecipacao %}<tr><td class="ps-3 text-muted">(+) Desconto ganho ao antecipar parcelas</td><td class="text-end text-muted">R$ {{ dre.desconto_antecipacao|floatformat:2 }}</td></tr>{% endif %}
+                    <tr class="fw-bold fs-5 {% if dre.lucro_liquido >= 0 %}table-success{% else %}table-danger{% endif %}">
+                        <td>= {% if dre.lucro_liquido >= 0 %}Lucro líquido{% else %}Prejuízo{% endif %}</td>
+                        <td class="text-end">R$ {{ dre.lucro_liquido|floatformat:2 }}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="small text-muted mt-2">
+                <strong>Fora do resultado no período:</strong>
+                compras de mercadoria R$ {{ dre.fora_mercadoria|floatformat:2 }} ·
+                investimentos R$ {{ dre.fora_investimento|floatformat:2 }} ·
+                retiradas do dono R$ {{ dre.fora_retirada|floatformat:2 }} ·
+                abatimento de dívida R$ {{ dre.fora_amortizacao|floatformat:2 }}
+            </div>
+        </div>
+    </div>
+
+    <!-- Dinheiro -->
+    <div class="col-12 col-lg-5">
+        <div class="card card-custom p-4 border-0 shadow-sm h-100">
+            <h5 class="fw-bold text-dark mb-0"><i class="bi bi-cash-coin text-success me-2"></i>Dinheiro que Entrou e Saiu</h5>
+            <p class="text-muted small">Pela data do pagamento. <strong>Isto não é lucro.</strong></p>
+            <table class="table table-sm align-middle mb-0">
+                <tbody>
+                    <tr><td>Vendas recebidas (sem fiado)</td><td class="text-end">R$ {{ dinheiro.vendas_recebidas|floatformat:2 }}</td></tr>
+                    <tr><td>Fiado recebido</td><td class="text-end">R$ {{ dinheiro.fiado_recebido|floatformat:2 }}</td></tr>
+                    <tr class="table-light fw-bold"><td>Entradas</td><td class="text-end text-success">R$ {{ dinheiro.entradas|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">Pagamento de mercadorias</td><td class="text-end text-muted">R$ {{ dinheiro.saidas_mercadoria|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">Pagamento de despesas</td><td class="text-end text-muted">R$ {{ dinheiro.saidas_despesas|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">Despesas direto no caixa</td><td class="text-end text-muted">R$ {{ dinheiro.saidas_caixa_direto|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">Parcelas de financiamento</td><td class="text-end text-muted">R$ {{ dinheiro.saidas_divida|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">Taxas descontadas pela maquininha</td><td class="text-end text-muted">R$ {{ dinheiro.taxas_maquininha|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">Investimentos</td><td class="text-end text-muted">R$ {{ dinheiro.saidas_investimento|floatformat:2 }}</td></tr>
+                    <tr><td class="ps-3 text-muted">Retiradas lançadas como conta</td><td class="text-end text-muted">R$ {{ dinheiro.saidas_retirada|floatformat:2 }}</td></tr>
+                    <tr class="table-light fw-bold"><td>Saídas</td><td class="text-end text-danger">R$ {{ dinheiro.saidas|floatformat:2 }}</td></tr>
+                    <tr class="fw-bold fs-5"><td>Entradas − saídas</td><td class="text-end {% if dinheiro.saldo >= 0 %}text-success{% else %}text-danger{% endif %}">R$ {{ dinheiro.saldo|floatformat:2 }}</td></tr>
+                </tbody>
+            </table>
+            <div class="small text-muted mt-2">
+                Cartão conta na data da venda, não na data do repasse. Sangrias e aportes de caixa não entram.
+                {% if dinheiro.pago_fora_do_caixa %}<br>Das saídas, R$ {{ dinheiro.pago_fora_do_caixa|floatformat:2 }} foram pagos com dinheiro de fora do caixa.{% endif %}
+            </div>
+        </div>
+    </div>
+</div>

@@ -11,6 +11,17 @@ from apps.caixas.models import SessaoCaixa
 class CategoriaDespesa(TenantModelMixin):
     nome = models.CharField('Nome da Categoria', max_length=100)
     descricao = models.TextField('Descrição', blank=True)
+    GRUPO_DRE_CHOICES = [
+        ('OPERACIONAL', 'Despesa da loja (aluguel, energia, internet, manutenção...)'),
+        ('PESSOAL', 'Pessoas (salários, diárias, pró-labore)'),
+        ('IMPOSTO', 'Impostos sobre as vendas (ex: DAS)'),
+        ('TAXA_PAGAMENTO', 'Taxas de cartão / maquininha'),
+        ('FINANCEIRA', 'Juros, multas e tarifas bancárias'),
+        ('MERCADORIA', 'Compra de mercadoria (não é despesa: vira custo na venda)'),
+        ('INVESTIMENTO', 'Investimento em equipamento ou reforma (fora do resultado)'),
+        ('RETIRADA', 'Retirada de lucro do dono (fora do resultado)'),
+    ]
+    grupo_dre = models.CharField('Onde entra no resultado', max_length=20, choices=GRUPO_DRE_CHOICES, blank=True)
     ativo = models.BooleanField('Ativo', default=True)
 
     class Meta:
@@ -36,6 +47,8 @@ class DespesaRecorrente(TenantModelMixin):
     valor_estimado = models.DecimalField('Valor Fixo / Estimado (R$)', max_digits=12, decimal_places=2)
     periodicidade = models.CharField('Periodicidade', max_length=15, choices=PERIODICIDADE_CHOICES, default='MENSAL')
     dia_vencimento = models.PositiveSmallIntegerField('Dia do Vencimento (1-31)', default=10)
+    # Ex.: salário pago no dia 6 pelo trabalho do mês anterior
+    refere_mes_anterior = models.BooleanField('Refere-se ao mês anterior', default=False)
     data_inicio = models.DateField('Data de Início')
     data_fim = models.DateField('Data de Término (Opcional)', null=True, blank=True)
     ativo = models.BooleanField('Ativo', default=True)
@@ -163,6 +176,12 @@ class ContaPagar(TenantModelMixin):
     valor_original = models.DecimalField('Valor Original Histórico (R$)', max_digits=12, decimal_places=2, default=0.00)
     valor_pago = models.DecimalField('Valor Pago (R$)', max_digits=12, decimal_places=2, default=0.00)
     
+    desconto_obtido = models.DecimalField('Desconto Obtido no Pagamento (R$)', max_digits=12, decimal_places=2, default=0)
+    # Preenchido apenas em parcela de empréstimo/financiamento
+    valor_amortizacao = models.DecimalField(
+        'Parte da parcela que abate a dívida (R$)', max_digits=12, decimal_places=2, null=True, blank=True
+    )
+
     data_competencia = models.DateField('Data da Despesa / Competência', default=timezone.now)
     data_vencimento = models.DateField('Data de Vencimento')
     data_pagamento = models.DateField('Data do Pagamento', null=True, blank=True)
@@ -183,6 +202,11 @@ class ContaPagar(TenantModelMixin):
         fornec = self.fornecedor.nome_fantasia if self.fornecedor else (self.categoria.nome if self.categoria else "Geral")
         return f"Pagar #{self.id} - {self.descricao} (Saldo R$ {self.saldo}) [{self.status_display_calculado}]"
 
+    @property
+    def valor_final(self) -> Decimal:
+        """Quanto a conta custa de fato, já sem o desconto obtido."""
+        return Decimal(str(self.valor)) - Decimal(str(self.desconto_obtido or '0.00'))
+
     def save(self, *args, **kwargs):
         if not self.valor_original or self.valor_original == Decimal('0.00'):
             self.valor_original = self.valor
@@ -192,7 +216,8 @@ class ContaPagar(TenantModelMixin):
     def saldo(self) -> Decimal:
         orig = Decimal(str(self.valor_original or self.valor))
         pago = Decimal(str(self.valor_pago or '0.00'))
-        return max(Decimal('0.00'), orig - pago)
+        desconto = Decimal(str(self.desconto_obtido or '0.00'))
+        return max(Decimal('0.00'), orig - pago - desconto)
 
     @property
     def is_vencida(self) -> bool:

@@ -83,6 +83,12 @@
                     </div>
                 </div>
 
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="refere_mes_anterior" id="refere_mes_anterior" {% if recorrente.refere_mes_anterior %}checked{% endif %}>
+                    <label class="form-check-label fw-bold" for="refere_mes_anterior">Refere-se ao mês anterior</label>
+                    <div class="form-text">Ex.: salário que vence dia 6 pelo trabalho do mês anterior. Entra no lucro do mês trabalhado. Vale para as próximas contas geradas; as já geradas são ajustadas no botão "Classificar" ou "Editar".</div>
+                </div>
+
                 <div class="mb-3">
                     <label for="observacoes" class="form-label fw-bold">Observações / Dados de Contrato</label>
                     <textarea name="observacoes" id="observacoes" class="form-control" rows="2" placeholder="Código de instalação, dados PIX do locador, cláusulas...">{{ recorrente.observacoes|default:'' }}</textarea>

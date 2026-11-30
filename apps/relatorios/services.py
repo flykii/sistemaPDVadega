@@ -14,6 +14,7 @@ from apps.financeiro.models import ContaPagar, ContaReceber, PagamentoContaReceb
 from apps.core.operational_day import (
     get_operational_date, get_operational_today, get_operational_datetime_range
 )
+from .dre import DreService, classificar_despesa, GRUPOS_FORA_DO_RESULTADO
 
 class ReportService:
     # =========================================================================
@@ -227,7 +228,9 @@ class ReportService:
             v_dia = get_operational_date(v.data_venda)
             if v_dia in dias_dict:
                 dias_dict[v_dia]['total'] += v.total
-                dias_dict[v_dia]['lucro'] += v.lucro_total
+                # v.total já é líquido do desconto: o gráfico fecha com o card de vendas
+                custo_venda = sum((i.quantidade * i.preco_custo_unitario for i in v.itens.all()), Decimal('0.00'))
+                dias_dict[v_dia]['lucro'] += v.total - custo_venda
                 dias_dict[v_dia]['qtd'] += 1
 
 
@@ -646,25 +649,15 @@ class ReportService:
             .order_by('data_vencimento')
         )
 
-        total_despesas = sum((d.valor for d in despesas_qs), Decimal('0.00'))
+        total_despesas = sum((d.valor_final for d in despesas_qs), Decimal('0.00'))
         total_pagas = sum((d.valor_pago for d in despesas_qs), Decimal('0.00'))
         total_abertas = sum((d.saldo for d in despesas_qs if d.status not in ['PAGA', 'PAGO', 'CANCELADA']), Decimal('0.00'))
         total_vencidas = sum((d.saldo for d in despesas_qs if d.is_vencida), Decimal('0.00'))
 
         # Separação: Despesas de Mercadorias/CMV (já contidas no CMV da venda) vs Despesas Operacionais (Fixas e Variáveis da Loja)
         def _is_mercadoria(d):
-            # 1. Despesas Fixas / Recorrentes (aluguel, água, luz, internet, etc.) são SEMPRE operacionais, NUNCA mercadoria
-            if getattr(d, 'despesa_recorrente_id', None) or getattr(d, 'despesa_recorrente', None):
-                return False
-            # 2. Despesa vinculada a uma NF/compra de mercadorias para estoque → já entra no CMV quando vendida
-            if getattr(d, 'compra_id', None):
-                return True
-            # 3. Categoria com nome indicando mercadoria/estoque para revenda
-            cat_nome = (d.categoria.nome if d.categoria else "").lower()
-            if any(k in cat_nome for k in ['mercadoria', 'estoque', 'revenda', 'compra de produto', 'produtos para revenda']):
-                return True
-            # 4. Despesas operacionais da loja (mesmo que tenham prestador/fornecedor vinculado) são operacionais
-            return False
+            # Mesma classificação do DRE: o que não é despesa do resultado fica de fora
+            return classificar_despesa(d) in GRUPOS_FORA_DO_RESULTADO
 
         despesas_operacionais_qs = [d for d in despesas_qs if not _is_mercadoria(d)]
         despesas_mercadorias_qs = [d for d in despesas_qs if _is_mercadoria(d)]
@@ -751,6 +744,21 @@ class ReportService:
         # 5. Despesas
         despesas_data = ReportService.get_despesas_report(empresa, p_info['start_datetime'], p_info['end_datetime'])
 
+        # Resultado (competência), dinheiro (caixa) e avisos de qualidade dos dados
+        dre = DreService.calcular_resultado(
+            empresa, vendas_atual, p_info['start_datetime'], p_info['end_datetime'],
+            p_info['data_inicio'], p_info['data_fim']
+        )
+        dre_ant = DreService.calcular_resultado(
+            empresa, vendas_ant, p_ant['start_datetime'], p_ant['end_datetime'],
+            p_ant['data_inicio'], p_ant['data_fim']
+        )
+        dinheiro = DreService.calcular_dinheiro(empresa, p_info['start_datetime'], p_info['end_datetime'])
+        pendencias = DreService.listar_pendencias(
+            empresa, dre, dinheiro, p_info['start_datetime'], p_info['end_datetime'],
+            p_info['data_inicio'], p_info['data_fim']
+        )
+
         # 6. Caixas
         caixas_abertos = (
             SessaoCaixa.objects.filter(empresa=empresa, status='ABERTA')
@@ -795,6 +803,10 @@ class ReportService:
         return {
             'p_info': p_info,
             'p_ant': p_ant,
+            'dre': dre,
+            'dre_ant': dre_ant,
+            'dinheiro': dinheiro,
+            'pendencias': pendencias,
             'vendas_atual': vendas_atual,
             'vendas_ant': vendas_ant,
             'var_fat_pct': var_fat_pct,

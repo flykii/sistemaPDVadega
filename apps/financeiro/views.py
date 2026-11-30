@@ -432,11 +432,36 @@ def despesa_form(request, pk=None):
         pago_imediatamente = request.POST.get('pago_imediatamente') == 'on' or request.POST.get('pago_imediatamente') == 'true'
         forma_pagamento = request.POST.get('forma_pagamento', 'DINHEIRO')
 
+        amortizacao_txt = request.POST.get('valor_amortizacao', '').strip()
+        valor_amortizacao = safe_decimal(amortizacao_txt, '-1') if amortizacao_txt else None
+        contexto = {
+            'conta': conta, 'categorias': categorias, 'fornecedores': fornecedores, 'sessao_aberta': sessao_aberta
+        }
+        erro_amortizacao = "A parte que abate a dívida deve ficar entre zero e o valor da conta."
+
+        # Conta já paga: só muda a classificação. Valores e pagamento ficam como estão.
+        if conta and conta.status in ['PAGA', 'PAGO']:
+            if valor_amortizacao is not None and not 0 <= valor_amortizacao <= conta.valor:
+                messages.error(request, erro_amortizacao)
+                return render(request, 'financeiro/despesa_form.html', contexto)
+            try:
+                conta.categoria = CategoriaDespesa.objects.filter(id=categoria_id, empresa=empresa).first() if categoria_id else None
+                conta.data_competencia = data_competencia
+                conta.valor_amortizacao = valor_amortizacao
+                conta.save(update_fields=['categoria', 'data_competencia', 'valor_amortizacao'])
+                messages.success(request, f"Classificação da despesa '{conta.descricao}' atualizada.")
+                return redirect('contas_pagar_list')
+            except Exception as e:
+                messages.error(request, f"Erro ao salvar despesa: {str(e)}")
+                return redirect('despesa_editar', pk=conta.pk)
+
         if not descricao or valor <= Decimal('0.00'):
             messages.error(request, "Informe uma descrição válida e um valor maior que zero.")
-            return render(request, 'financeiro/despesa_form.html', {
-                'conta': conta, 'categorias': categorias, 'fornecedores': fornecedores, 'sessao_aberta': sessao_aberta
-            })
+            return render(request, 'financeiro/despesa_form.html', contexto)
+
+        if valor_amortizacao is not None and not 0 <= valor_amortizacao <= valor:
+            messages.error(request, erro_amortizacao)
+            return render(request, 'financeiro/despesa_form.html', contexto)
 
         categoria = CategoriaDespesa.objects.filter(id=categoria_id, empresa=empresa).first() if categoria_id else None
         fornecedor = Fornecedor.objects.filter(id=fornecedor_id, empresa=empresa).first() if fornecedor_id else None
@@ -457,12 +482,11 @@ def despesa_form(request, pk=None):
                     usuario=request.user,
                     observacoes=observacoes
                 )
+                if valor_amortizacao is not None:
+                    conta.valor_amortizacao = valor_amortizacao
+                    conta.save(update_fields=['valor_amortizacao'])
                 messages.success(request, f"Despesa '{conta.descricao}' registrada com sucesso!")
             else:
-                if conta.status in ['PAGA', 'PAGO']:
-                    messages.error(request, "Esta despesa já está quitada e não pode ser editada.")
-                    return redirect('contas_pagar_list')
-
                 conta.descricao = descricao
                 conta.categoria = categoria
                 conta.fornecedor = fornecedor
@@ -471,6 +495,7 @@ def despesa_form(request, pk=None):
                 conta.data_competencia = data_competencia
                 conta.data_vencimento = data_vencimento
                 conta.observacoes = observacoes
+                conta.valor_amortizacao = valor_amortizacao
                 conta.save()
                 messages.success(request, f"Despesa '{conta.descricao}' atualizada com sucesso!")
 
@@ -505,7 +530,8 @@ def pagar_despesa_view(request, pk):
                 forma_pagamento=forma_pagamento,
                 sessao_caixa=sessao_caixa if forma_pagamento == 'DINHEIRO' else None,
                 usuario=request.user,
-                observacao=observacao
+                observacao=observacao,
+                quitar_com_desconto=request.POST.get('quitar_com_desconto') == 'on'
             )
             messages.success(request, f"Pagamento de R$ {valor_pago:.2f} registrado com sucesso para a despesa #{conta.id}!")
             return redirect('contas_pagar_list')
@@ -583,6 +609,7 @@ def despesa_recorrente_form(request, pk=None):
         recorrente.valor_estimado = valor_estimado
         recorrente.periodicidade = periodicidade
         recorrente.dia_vencimento = max(1, min(31, dia_vencimento))
+        recorrente.refere_mes_anterior = request.POST.get('refere_mes_anterior') == 'on'
         recorrente.data_inicio = data_inicio
         recorrente.data_fim = data_fim
         recorrente.observacoes = observacoes
@@ -651,20 +678,29 @@ def categoria_despesa_form(request, pk=None):
 
         if not nome:
             messages.error(request, "O nome da categoria é obrigatório.")
-            return render(request, 'financeiro/categoria_despesa_form.html', {'categoria': categoria})
+            return render(request, 'financeiro/categoria_despesa_form.html', {
+                'categoria': categoria, 'grupos_dre': CategoriaDespesa.GRUPO_DRE_CHOICES
+            })
 
         duplicada = CategoriaDespesa.objects.filter(empresa=empresa, nome__iexact=nome)
         if categoria:
             duplicada = duplicada.exclude(id=categoria.id)
         if duplicada.exists():
             messages.error(request, f"Já existe uma categoria cadastrada com o nome '{nome}'.")
-            return render(request, 'financeiro/categoria_despesa_form.html', {'categoria': categoria})
+            return render(request, 'financeiro/categoria_despesa_form.html', {
+                'categoria': categoria, 'grupos_dre': CategoriaDespesa.GRUPO_DRE_CHOICES
+            })
 
         if not categoria:
             categoria = CategoriaDespesa(empresa=empresa)
 
+        grupo_dre = request.POST.get('grupo_dre', categoria.grupo_dre)
+        if grupo_dre and grupo_dre not in dict(CategoriaDespesa.GRUPO_DRE_CHOICES):
+            grupo_dre = categoria.grupo_dre
+
         categoria.nome = nome
         categoria.descricao = descricao
+        categoria.grupo_dre = grupo_dre
         categoria.ativo = ativo
 
         try:
@@ -674,7 +710,9 @@ def categoria_despesa_form(request, pk=None):
         except Exception as e:
             messages.error(request, str(e))
 
-    return render(request, 'financeiro/categoria_despesa_form.html', {'categoria': categoria})
+    return render(request, 'financeiro/categoria_despesa_form.html', {
+                'categoria': categoria, 'grupos_dre': CategoriaDespesa.GRUPO_DRE_CHOICES
+            })
 
 
 # =========================================================================

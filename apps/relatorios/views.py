@@ -46,29 +46,8 @@ def dashboard_view(request):
     horas_labels = [d['hora'] for d in vendas_hora]
     horas_valores = [float(d['total']) for d in vendas_hora]
 
-    # Calculate Balanço: Faturamento Líquido - Despesas Pagas
-    faturamento = data.get('vendas_atual', {}).get('faturamento_liquido', Decimal('0.00'))
-    despesas_pagas = data.get('despesas_data', {}).get('total_pagas', Decimal('0.00'))
-    total_despesas = data.get('despesas_data', {}).get('total_despesas', Decimal('0.00'))
-    balanco = faturamento - despesas_pagas
-    balanco_previsto = faturamento - total_despesas
-    is_superavit = balanco >= 0
-
-    # Lucro Real = Lucro Bruto - Despesas Fixas/Operacionais PAGAS (exclui mercadorias/fornecedores e despesas abertas)
-    lucro_bruto = data.get('vendas_atual', {}).get('lucro_bruto', Decimal('0.00'))
-    # Somente despesas operacionais (não-fornecedor, não-compra) com status PAGA/PAGO
-    despesa_dedutivel = data.get('despesas_data', {}).get('total_pagas_operacionais_valor', Decimal('0.00'))
-    lucro_real = lucro_bruto - despesa_dedutivel
-
-    margem_real_pct = float((lucro_real / faturamento) * 100) if faturamento > Decimal('0.00') else 0.0
-
     context = {
         **data,
-        'balanco': balanco,
-        'balanco_previsto': balanco_previsto,
-        'is_superavit': is_superavit,
-        'lucro_real': lucro_real,
-        'margem_real_pct': margem_real_pct,
         'chart_dias_labels': json.dumps(dias_labels),
         'chart_vendas_valores': json.dumps(vendas_valores),
         'chart_lucro_valores': json.dumps(lucro_valores),

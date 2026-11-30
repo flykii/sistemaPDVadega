@@ -4,6 +4,14 @@ from .models import Produto, MovimentacaoEstoque
 
 class StockService:
     @staticmethod
+    def _media_ponderada(qtd_atual, custo_atual, qtd_entrada, custo_entrada) -> Decimal:
+        # Sem saldo (ou sem custo anterior) não há o que ponderar
+        if qtd_atual <= 0 or custo_atual <= 0:
+            return custo_entrada.quantize(Decimal('0.001'))
+        total = qtd_atual * custo_atual + qtd_entrada * custo_entrada
+        return (total / (qtd_atual + qtd_entrada)).quantize(Decimal('0.001'))
+
+    @staticmethod
     @transaction.atomic
     def add_stock(produto: Produto, quantidade: Decimal | float, motivo: str, preco_custo: Decimal | float = None, origem_ref: str = '', usuario=None) -> MovimentacaoEstoque:
         quant = Decimal(str(quantidade)).quantize(Decimal('0.001'))
@@ -19,9 +27,15 @@ class StockService:
         if preco_custo is not None:
             custo = Decimal(str(preco_custo)).quantize(Decimal('0.01'))
             if custo > Decimal('0.00'):
+                if not prod.is_produto_terceiro:
+                    prod.custo_medio = StockService._media_ponderada(
+                        estoque_anterior, prod.custo_vigente, quant, custo
+                    )
                 prod.preco_custo = custo
+                prod._entrada_de_estoque = True
 
         prod.save()
+        prod._entrada_de_estoque = False
 
         mov = MovimentacaoEstoque.objects.create(
             empresa=prod.empresa,

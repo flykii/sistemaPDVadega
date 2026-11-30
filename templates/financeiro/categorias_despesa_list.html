@@ -27,6 +27,7 @@
                         <th class="ps-4">Código</th>
                         <th>Nome da Categoria</th>
                         <th>Descrição / Finalidade</th>
+                        <th>No resultado (DRE)</th>
                         <th class="text-center">Status</th>
                         <th class="text-end pe-4">Ações</th>
                     </tr>
@@ -37,6 +38,7 @@
                         <td class="ps-4"><code class="fw-bold">#{{ c.id }}</code></td>
                         <td><strong class="text-dark">{{ c.nome }}</strong></td>
                         <td class="text-muted">{{ c.descricao|default:"-" }}</td>
+                        <td class="small">{% if c.grupo_dre %}{{ c.get_grupo_dre_display }}{% else %}Automático{% endif %}</td>
                         <td class="text-center">
                             {% if c.ativo %}
                                 <span class="badge bg-success">Ativa</span>
@@ -52,7 +54,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-5">
+                        <td colspan="6" class="text-center text-muted py-5">
                             <i class="bi bi-tags fs-1 d-block mb-2 text-muted"></i>
                             Nenhuma categoria de despesa cadastrada ainda.
                         </td>
