@@ -171,7 +171,7 @@ class SaleService:
                 except Produto.DoesNotExist:
                     raise ValueError(f"Produto ID {prod_id} não encontrado ou inativo.")
 
-                if produto.estoque_atual < quant:
+                if not produto.sem_estoque and produto.estoque_atual < quant:
                     raise ValueError(f"Estoque insuficiente para '{produto.nome}'. Estoque atual: {produto.estoque_atual}, Solicitado: {quant}")
 
                 preco_venda_unit = Decimal(str(item.get('preco_venda', produto.preco_venda)))
@@ -279,6 +279,9 @@ class SaleService:
                     preco_venda_unitario=item['preco_venda_unitario'],
                     subtotal=item['subtotal']
                 )
+
+                if item['produto'].sem_estoque:
+                    continue
 
                 StockService.remove_stock(
                     produto=item['produto'],
@@ -534,6 +537,12 @@ class SaleService:
         itens = venda.itens.select_related('produto').all()
         for item in itens:
             prod = Produto.objects.select_for_update().get(id=item.produto_id)
+            # Só devolve o que de fato saiu: o item pode ter sido vendido sem estoque
+            houve_baixa = MovimentacaoEstoque.objects.filter(
+                empresa=empresa, produto=prod, tipo='SAIDA', origem_ref=venda.codigo_venda
+            ).exists()
+            if prod.sem_estoque or not houve_baixa:
+                continue
             estoque_anterior = prod.estoque_atual
             prod.estoque_atual += item.quantidade
             estoque_posterior = prod.estoque_atual

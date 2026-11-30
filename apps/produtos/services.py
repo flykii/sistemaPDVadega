@@ -4,6 +4,11 @@ from .models import Produto, MovimentacaoEstoque
 
 class StockService:
     @staticmethod
+    def _exigir_controle_de_saldo(prod):
+        if prod.sem_estoque:
+            raise ValueError(f"'{prod.nome}' é um item sem estoque (recarga/serviço): não aceita entrada, saída ou ajuste.")
+
+    @staticmethod
     def _media_ponderada(qtd_atual, custo_atual, qtd_entrada, custo_entrada) -> Decimal:
         # Sem saldo (ou sem custo anterior) não há o que ponderar
         if qtd_atual <= 0 or custo_atual <= 0:
@@ -20,6 +25,7 @@ class StockService:
 
         # Bloqueio transacional de linha
         prod = Produto.objects.select_for_update().get(id=produto.id)
+        StockService._exigir_controle_de_saldo(prod)
         estoque_anterior = prod.estoque_atual
         prod.estoque_atual += quant
         estoque_posterior = prod.estoque_atual
@@ -60,7 +66,8 @@ class StockService:
 
         # Bloqueio transacional de linha
         prod = Produto.objects.select_for_update().get(id=produto.id)
-        
+        StockService._exigir_controle_de_saldo(prod)
+
         if prod.controle_estoque and prod.estoque_atual < quant:
             raise ValueError(f"Estoque insuficiente para '{prod.nome}'. Estoque atual: {prod.estoque_atual}, Solicitado: {quant}")
 
@@ -92,6 +99,7 @@ class StockService:
 
         # Bloqueio transacional de linha
         prod = Produto.objects.select_for_update().get(id=produto.id)
+        StockService._exigir_controle_de_saldo(prod)
         estoque_anterior = prod.estoque_atual
         delta = quant_nova - estoque_anterior
         

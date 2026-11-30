@@ -50,7 +50,7 @@ class PDVCatalogOfflineAPIView(APIView):
         empresa = getattr(request, 'tenant', None) or request.user.empresa
         produtos = Produto.objects.filter(empresa=empresa, ativo=True).values(
             'id', 'nome', 'codigo_barras', 'sku', 'preco_venda', 'preco_custo',
-            'estoque_atual', 'unidade_medida', 'controle_estoque'
+            'estoque_atual', 'unidade_medida', 'controle_estoque', 'sem_estoque'
         )
         clientes = Cliente.objects.filter(empresa=empresa, ativo=True).values(
             'id', 'nome', 'cpf_cnpj', 'telefone', 'limite_credito', 'saldo_devedor'

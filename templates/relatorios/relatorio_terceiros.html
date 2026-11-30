@@ -232,8 +232,8 @@
                         </td>
                         <td class="text-end text-muted">R$ {{ linha.valor_repasse|floatformat:2 }}</td>
                         <td class="text-center">
-                            <span class="badge {% if linha.estoque <= 0 %}bg-danger{% elif linha.estoque <= 5 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
-                                {{ linha.estoque|floatformat:0 }}
+                            <span class="badge {% if linha.produto.sem_estoque %}bg-secondary{% elif linha.estoque <= 0 %}bg-danger{% elif linha.estoque <= 5 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                {% if linha.produto.sem_estoque %}Sem controle{% else %}{{ linha.estoque|floatformat:0 }}{% endif %}
                             </span>
                         </td>
                         <td class="text-end text-muted">R$ {{ linha.valor_estoque|floatformat:2 }}</td>

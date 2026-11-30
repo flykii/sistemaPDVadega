@@ -20,7 +20,7 @@ class ProdutoSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'codigo_barras', 'sku', 'nome', 'categoria', 'categoria_nome',
             'preco_custo', 'margem_lucro', 'preco_venda', 'lucro_real',
-            'estoque_atual', 'estoque_minimo', 'unidade_medida', 'imagem', 'ativo'
+            'estoque_atual', 'estoque_minimo', 'unidade_medida', 'imagem', 'ativo', 'sem_estoque'
         ]
 
 

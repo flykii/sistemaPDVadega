@@ -168,6 +168,12 @@
                         </div>
                     </div>
 
+                    <div class="form-check form-switch pt-2">
+                        <input class="form-check-input" type="checkbox" name="sem_estoque" id="sem_estoque" {% if produto and produto.sem_estoque %}checked{% endif %}>
+                        <label class="form-check-label fw-bold" for="sem_estoque">Item sem estoque (recarga/serviço)</label>
+                        <div class="form-text">Vende sem saldo e não entra no valor do estoque. Não use em mercadoria.</div>
+                    </div>
+
                     <div class="row g-3 mt-1 {% if not produto or not produto.is_produto_terceiro %}d-none{% endif %}" id="box-terceiro-repasse">
                         <div class="col-12 col-md-6">
                             <div class="p-3 bg-light rounded border border-warning-subtle">

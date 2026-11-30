@@ -597,7 +597,9 @@
             item.type = 'button';
             item.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 px-3 search-item';
             
-            const estoqueBadge = p.estoque_atual > 0 
+            const estoqueBadge = p.sem_estoque
+                ? `<span class="badge bg-secondary-subtle text-secondary border border-secondary me-2">Sem controle de estoque</span>`
+                : p.estoque_atual > 0 
                 ? `<span class="badge bg-success-subtle text-success border border-success me-2">Estoque: ${p.estoque_atual} ${p.unidade_medida}</span>`
                 : `<span class="badge bg-danger-subtle text-danger border border-danger me-2">Sem Estoque (${p.estoque_atual})</span>`;
 

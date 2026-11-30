@@ -532,9 +532,10 @@ class ReportService:
         if categoria_id:
             prods_ativos = [p for p in prods_ativos if str(p.categoria_id) == str(categoria_id)]
 
-        produtos_zerados = [p for p in prods_ativos if p.estoque_atual <= Decimal('0.000')]
-        produtos_baixo = [p for p in prods_ativos if p.estoque_atual > Decimal('0.000') and p.estoque_atual <= p.estoque_minimo]
-        produtos_normais = [p for p in prods_ativos if p.estoque_atual > p.estoque_minimo]
+        com_saldo = [p for p in prods_ativos if not p.sem_estoque]
+        produtos_zerados = [p for p in com_saldo if p.estoque_atual <= Decimal('0.000')]
+        produtos_baixo = [p for p in com_saldo if p.estoque_atual > Decimal('0.000') and p.estoque_atual <= p.estoque_minimo]
+        produtos_normais = [p for p in com_saldo if p.estoque_atual > p.estoque_minimo]
 
         valor_total_custo = sum((p.estoque_atual * p.preco_custo for p in prods_ativos), Decimal('0.00'))
         valor_total_venda = sum((p.estoque_atual * p.preco_venda for p in prods_ativos), Decimal('0.00'))
@@ -898,6 +899,7 @@ class ReportService:
                 'produto__preco_venda',
                 'produto__estoque_atual',
                 'produto__estoque_minimo',
+                'produto__sem_estoque',
             )
             .annotate(
                 qtd_vendida=Sum('quantidade'),
@@ -940,7 +942,10 @@ class ReportService:
             estoque_atual = item['produto__estoque_atual'] if item['produto__estoque_atual'] is not None else Decimal('0.000')
             estoque_minimo = item['produto__estoque_minimo'] if item['produto__estoque_minimo'] is not None else Decimal('0.000')
 
-            if estoque_atual <= Decimal('0.000'):
+            if item['produto__sem_estoque']:
+                status_reposicao = 'SEM ESTOQUE (SERVIÇO)'
+                badge_reposicao = 'bg-secondary'
+            elif estoque_atual <= Decimal('0.000'):
                 status_reposicao = 'ESGOTADO'
                 badge_reposicao = 'bg-danger'
             elif estoque_atual <= estoque_minimo:

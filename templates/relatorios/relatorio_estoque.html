@@ -98,13 +98,13 @@
                 </thead>
                 <tbody>
                     {% for p in estoque_data.produtos %}
-                    <tr class="{% if p.estoque_atual <= 0 %}table-danger-subtle{% elif p.estoque_atual <= p.estoque_minimo %}table-warning-subtle{% endif %}">
+                    <tr class="{% if p.sem_estoque %}{% elif p.estoque_atual <= 0 %}table-danger-subtle{% elif p.estoque_atual <= p.estoque_minimo %}table-warning-subtle{% endif %}">
                         <td class="ps-4">
                             <strong class="text-dark">{{ p.nome }}</strong>
                             <small class="d-block text-muted">Cód: {{ p.codigo_barras|default:"-" }} | SKU: {{ p.sku|default:"-" }}</small>
                         </td>
                         <td><span class="badge bg-light text-dark border">{{ p.categoria.nome|default:"Sem Categoria" }}</span></td>
-                        <td class="text-center fw-bold fs-6 {% if p.estoque_atual <= 0 %}text-danger{% elif p.estoque_atual <= p.estoque_minimo %}text-warning{% else %}text-dark{% endif %}">
+                        <td class="text-center fw-bold fs-6 {% if p.sem_estoque %}text-muted{% elif p.estoque_atual <= 0 %}text-danger{% elif p.estoque_atual <= p.estoque_minimo %}text-warning{% else %}text-dark{% endif %}">
                             {{ p.estoque_atual|floatformat:0 }}
                         </td>
                         <td class="text-center text-muted">{{ p.estoque_minimo|floatformat:0 }}</td>
@@ -112,7 +112,9 @@
                         <td class="text-end text-primary fw-semibold">R$ {{ p.preco_venda|floatformat:2 }}</td>
                         <td class="text-end fw-bold text-dark">R$ {{ p.valor_estoque_custo|floatformat:2 }}</td>
                         <td class="text-center pe-4">
-                            {% if p.estoque_atual <= 0 %}
+                            {% if p.sem_estoque %}
+                                <span class="badge bg-secondary">Sem controle</span>
+                            {% elif p.estoque_atual <= 0 %}
                                 <span class="badge bg-danger">Zerado</span>
                             {% elif p.estoque_atual <= p.estoque_minimo %}
                                 <span class="badge bg-warning text-dark">Baixo</span>

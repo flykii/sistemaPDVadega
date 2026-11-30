@@ -88,6 +88,7 @@ def produto_form(request, pk=None):
         unidade_medida = request.POST.get('unidade_medida', 'UN')
         controle_estoque = request.POST.get('controle_estoque') in ['on', 'true', '1']
         ativo = request.POST.get('ativo') in ['on', 'true', '1'] or ('ativo' not in request.POST and pk is None)
+        sem_estoque = request.POST.get('sem_estoque') in ['on', 'true', '1']
 
         if not nome or not codigo_barras:
             messages.error(request, "Nome e Código de Barras são obrigatórios.")
@@ -115,6 +116,17 @@ def produto_form(request, pk=None):
 
         categoria = Categoria.objects.filter(id=categoria_id, empresa=empresa).first() if categoria_id else None
         fornecedor = Fornecedor.objects.filter(id=fornecedor_id, empresa=empresa).first() if fornecedor_id else None
+
+        # Evita sumir com saldo sem registro ao transformar um produto em item sem estoque
+        if sem_estoque and produto and not produto.sem_estoque and produto.estoque_atual > 0:
+            messages.error(request, "Zere o estoque (em Ajustar Estoque) antes de marcar como item sem estoque.")
+            return render(request, 'produtos/form.html', {
+                'produto': produto,
+                'categorias': categorias,
+                'fornecedores': fornecedores,
+                'unidades': unidades,
+                'next_url': next_url,
+            })
 
         is_novo = produto is None
         if not produto:
@@ -147,6 +159,7 @@ def produto_form(request, pk=None):
         produto.unidade_medida = unidade_medida
         produto.controle_estoque = controle_estoque
         produto.ativo = ativo
+        produto.sem_estoque = sem_estoque
 
         if 'imagem' in request.FILES:
             produto.imagem = request.FILES['imagem']
@@ -154,7 +167,9 @@ def produto_form(request, pk=None):
         try:
             produto.save()
             
-            if is_novo and estoque_atual > 0:
+            if sem_estoque:
+                pass
+            elif is_novo and estoque_atual > 0:
                 StockService.add_stock(produto, estoque_atual, motivo="Estoque Inicial", usuario=request.user)
             elif not is_novo and estoque_antigo != estoque_atual:
                 StockService.adjust_stock(produto, estoque_atual, motivo="Ajuste pelo formulario de edicao", usuario=request.user)

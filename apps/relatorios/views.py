@@ -642,6 +642,7 @@ def produto_terceiro_form_view(request, pk=None):
         percentual_repasse = safe_decimal(request.POST.get('percentual_repasse'), '70.00')
         estoque_atual = safe_decimal(request.POST.get('estoque_atual'), '0.000')
         ativo = request.POST.get('ativo') in ['on', 'true', '1'] or ('ativo' not in request.POST and pk is None)
+        sem_estoque = request.POST.get('sem_estoque') in ['on', 'true', '1']
 
         if not nome:
             messages.error(request, "O Nome do produto é obrigatório.")
@@ -682,6 +683,13 @@ def produto_terceiro_form_view(request, pk=None):
 
         terceiro = Fornecedor.objects.filter(id=terceiro_id, empresa=empresa).first() if terceiro_id else None
 
+        if sem_estoque and produto and not produto.sem_estoque and produto.estoque_atual > 0:
+            messages.error(request, "Zere o estoque antes de marcar como item sem estoque.")
+            return render(request, 'relatorios/produto_terceiro_form.html', {
+                'produto': produto,
+                'terceiros': terceiros,
+            })
+
         is_novo = produto is None
         if is_novo:
             produto = Produto(empresa=empresa)
@@ -695,6 +703,7 @@ def produto_terceiro_form_view(request, pk=None):
         produto.percentual_repasse = percentual_repasse
         produto.ativo = ativo
         produto.controle_estoque = True
+        produto.sem_estoque = sem_estoque
 
         estoque_antigo = produto.estoque_atual if not is_novo else Decimal('0.000')
 
@@ -704,7 +713,9 @@ def produto_terceiro_form_view(request, pk=None):
         try:
             produto.save()
 
-            if is_novo and estoque_atual > Decimal('0.000'):
+            if sem_estoque:
+                pass
+            elif is_novo and estoque_atual > Decimal('0.000'):
                 StockService.add_stock(produto, estoque_atual, motivo="Estoque Inicial Produto Terceiro", usuario=request.user)
             elif not is_novo and estoque_antigo != estoque_atual:
                 StockService.adjust_stock(produto, estoque_atual, motivo="Ajuste pelo formulário de terceiro", usuario=request.user)

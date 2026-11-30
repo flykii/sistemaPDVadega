@@ -119,6 +119,10 @@
                        class="form-control form-control-lg fw-bold text-secondary" 
                        value="{% if produto %}{{ produto.estoque_atual|stringformat:'.3f' }}{% else %}0.000{% endif %}">
                 <div class="form-text">Quantidade física entregue para venda.</div>
+                <div class="form-check form-switch mt-2">
+                    <input class="form-check-input" type="checkbox" name="sem_estoque" id="sem_estoque" {% if produto and produto.sem_estoque %}checked{% endif %}>
+                    <label class="form-check-label fw-bold" for="sem_estoque">Item sem estoque (recarga/serviço)</label>
+                </div>
             </div>
 
             <!-- Painel de Simulação em Tempo Real -->

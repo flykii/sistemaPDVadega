@@ -52,6 +52,10 @@ class Produto(TenantModelMixin):
     estoque_maximo = models.DecimalField('Estoque Máximo', max_digits=12, decimal_places=3, default=1000.000, null=True, blank=True)
     unidade_medida = models.CharField('Unidade de Medida', max_length=10, choices=UNIDADE_CHOICES, default='UN')
     controle_estoque = models.BooleanField('Controla Estoque', default=True)
+    sem_estoque = models.BooleanField(
+        'Item sem estoque (recarga/serviço)', default=False,
+        help_text="Vende sem saldo, não gera baixa e não entra no valor do estoque."
+    )
     
     imagem = models.ImageField('Imagem do Produto', upload_to='produtos/', null=True, blank=True)
     ativo = models.BooleanField('Ativo', default=True)
@@ -96,11 +100,11 @@ class Produto(TenantModelMixin):
 
     @property
     def estoque_baixo(self) -> bool:
-        return self.estoque_atual <= self.estoque_minimo
+        return not self.sem_estoque and self.estoque_atual <= self.estoque_minimo
 
     @property
     def estoque_zerado(self) -> bool:
-        return self.estoque_atual <= Decimal('0.000')
+        return not self.sem_estoque and self.estoque_atual <= Decimal('0.000')
 
     @property
     def status_estoque(self) -> str:
@@ -136,6 +140,8 @@ class Produto(TenantModelMixin):
     def save(self, *args, **kwargs):
         if self.nome:
             self.nome = self.nome.upper()
+        if self.sem_estoque:
+            self.estoque_atual = Decimal('0.000')
         # Tratamento especial de preço e custo para produto de terceiro
         if self.is_produto_terceiro:
             if self.percentual_repasse is not None:

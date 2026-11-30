@@ -116,7 +116,9 @@
                         <td class="text-end fw-bold text-primary fs-6">R$ {{ prod.preco_venda|floatformat:2 }}</td>
                         <td class="text-end"><span class="badge badge-profit p-2">R$ {{ prod.lucro_real|floatformat:2 }}</span></td>
                         <td class="text-center">
-                            {% if prod.estoque_zerado %}
+                            {% if prod.sem_estoque %}
+                                <span class="badge bg-secondary p-2 fs-6">Sem controle</span>
+                            {% elif prod.estoque_zerado %}
                                 <span class="badge bg-danger p-2 fs-6"><i class="bi bi-x-circle me-1"></i> ZERADO (0)</span>
                             {% elif prod.estoque_baixo %}
                                 <span class="badge bg-warning text-dark p-2 fs-6"><i class="bi bi-exclamation-triangle me-1"></i> {{ prod.estoque_atual }} {{ prod.unidade_medida }} (Baixo)</span>
