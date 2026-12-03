@@ -663,9 +663,12 @@ def registrar_repasse_view(request):
         data_pagamento = parse_date(dados.get('data_pagamento', ''))
         if not data_pagamento:
             raise ValueError("Informe a data do pagamento.")
+        fornecedor_txt = (dados.get('fornecedor_id') or '').strip()
+        if not fornecedor_txt.isdigit():
+            raise ValueError("Terceiro inválido. Atualize a página e tente de novo.")
         repasse = RepasseService.registrar(
             empresa=empresa, usuario=request.user,
-            fornecedor_id=int(dados.get('fornecedor_id', '0')),
+            fornecedor_id=int(fornecedor_txt),
             start_dt=p_info['start_datetime'], end_dt=p_info['end_datetime'],
             valor_conferido=safe_decimal(dados.get('valor_conferido'), '-1'),
             valor_pago=safe_decimal(dados.get('valor_pago'), '0.00'),

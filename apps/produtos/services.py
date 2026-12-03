@@ -83,7 +83,8 @@ class StockService:
             quantidade=quant,
             estoque_anterior=estoque_anterior,
             estoque_posterior=estoque_posterior,
-            preco_custo_unitario=prod.preco_custo,
+            # Mesmo custo usado na venda (médio, se houver)
+            preco_custo_unitario=prod.custo_vigente,
             motivo=motivo,
             usuario=usuario,
             origem_ref=origem_ref
@@ -114,7 +115,7 @@ class StockService:
             quantidade=abs(delta),
             estoque_anterior=estoque_anterior,
             estoque_posterior=estoque_posterior,
-            preco_custo_unitario=prod.preco_custo,
+            preco_custo_unitario=prod.custo_vigente,
             motivo=motivo or f"Ajuste Manual ({'+' if delta >= 0 else ''}{delta})",
             usuario=usuario,
             origem_ref=origem_ref

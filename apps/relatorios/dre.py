@@ -63,6 +63,11 @@ def _soma(valores) -> Decimal:
     return sum(valores, ZERO)
 
 
+def _brl(valor) -> str:
+    """Valor com vírgula decimal, como no resto da tela (ex.: 8140,10)."""
+    return f"{Decimal(valor):.2f}".replace('.', ',')
+
+
 def estimar_taxas_maquininha(empresa, start_dt, end_dt) -> Decimal:
     """Taxa descontada pela maquininha nas vendas e nos fiados recebidos por cartão/PIX."""
     vendas = PagamentoVenda.objects.filter(
@@ -281,7 +286,7 @@ class DreService:
         if resultado['sem_categoria_qtd']:
             avisar(
                 'Despesas sem categoria',
-                f"{resultado['sem_categoria_qtd']} lançamento(s), R$ {resultado['sem_categoria_valor']:.2f}, "
+                f"{resultado['sem_categoria_qtd']} lançamento(s), R$ {_brl(resultado['sem_categoria_valor'])}, "
                 "foram contados como despesa da loja. Se algum for compra de mercadoria, retirada ou "
                 "investimento, o lucro está menor que o real."
             )
@@ -301,8 +306,8 @@ class DreService:
         if resultado['taxas_estimadas'] and resultado['taxas_pagamento']:
             avisar(
                 'Confira se há taxa de cartão em dobro',
-                f"Há R$ {resultado['taxas_estimadas']:.2f} calculados pela taxa configurada e "
-                f"R$ {resultado['taxas_pagamento']:.2f} lançados como despesa de taxa. "
+                f"Há R$ {_brl(resultado['taxas_estimadas'])} calculados pela taxa configurada e "
+                f"R$ {_brl(resultado['taxas_pagamento'])} lançados como despesa de taxa. "
                 "Lance só o que a maquininha não desconta (ex.: aluguel)."
             )
 
@@ -314,7 +319,7 @@ class DreService:
         if sem_custo:
             avisar(
                 'Produtos vendidos sem custo cadastrado',
-                f"R$ {sem_custo:.2f} em itens com custo zero. O lucro está maior que o real."
+                f"R$ {_brl(sem_custo)} em itens com custo zero. O lucro está maior que o real."
             )
 
         # Baixas de estoque que não vieram de venda nem de cancelamento de compra
@@ -331,14 +336,14 @@ class DreService:
         if valor_baixas > ZERO:
             avisar(
                 'Baixas de estoque fora de venda',
-                f"R$ {valor_baixas:.2f} a preço de custo. Não estão no lucro, porque o sistema não "
+                f"R$ {_brl(valor_baixas)} a preço de custo. Não estão no lucro, porque o sistema não "
                 "distingue perda de correção de contagem."
             )
 
         if dinheiro['saidas_caixa_direto']:
             avisar(
                 'Despesas lançadas direto no caixa',
-                f"R$ {dinheiro['saidas_caixa_direto']:.2f} não estão no resultado. "
+                f"R$ {_brl(dinheiro['saidas_caixa_direto'])} não estão no resultado. "
                 "Lance em Contas a Pagar para entrarem."
             )
 

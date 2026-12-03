@@ -133,3 +133,53 @@ class RepasseTerceiroTests(TestCase):
             'fornecedor_id': '0', 'periodo': 'mes_atual', 'valor_conferido': '14.00', 'valor_pago': '14.00',
             'data_pagamento': self.hoje.isoformat(), 'forma_pagamento': 'PIX'})
         self.assertFalse(RepasseTerceiro.objects.exists())
+
+    def test_repasse_sem_terceiro_mostra_mensagem_clara(self):
+        self._vender()
+        self.client.force_login(self.usuario)
+        resposta = self.client.post(reverse('registrar_repasse'), {
+            'fornecedor_id': '', 'periodo': 'mes_atual', 'valor_conferido': '14.00', 'valor_pago': '14.00',
+            'data_pagamento': self.hoje.isoformat(), 'forma_pagamento': 'PIX'}, follow=True)
+        self.assertContains(resposta, "Terceiro inválido")
+        self.assertNotContains(resposta, "invalid literal")
+        self.assertFalse(RepasseTerceiro.objects.exists())
+
+    def test_conta_paga_de_repasse_nao_troca_de_categoria(self):
+        from apps.financeiro.models import CategoriaDespesa
+        self._vender()
+        conta = self._registrar().conta_pagar
+        loja = CategoriaDespesa.objects.create(empresa=self.empresa, nome="Loja", grupo_dre='OPERACIONAL')
+        self.client.force_login(self.usuario)
+        self.client.post(reverse('despesa_editar', args=[conta.pk]), {
+            'descricao': conta.descricao, 'categoria_id': str(loja.id), 'valor': '14.00',
+            'data_competencia': self.hoje.isoformat(), 'data_vencimento': self.hoje.isoformat()})
+        conta.refresh_from_db()
+        self.assertEqual(conta.categoria.grupo_dre, 'MERCADORIA')
+
+
+class TelasCorrigidasTests(TestCase):
+    def setUp(self):
+        self.empresa = Empresa.objects.create(razao_social="Loja Telas", nome_fantasia="Loja Telas", cnpj="22222222000122")
+        self.usuario = Usuario.objects.create_user(
+            username="gestor_telas", password="senha-de-teste", empresa=self.empresa, cargo='ADMIN')
+        self.client.force_login(self.usuario)
+
+    def test_abrir_endereco_de_gerar_fixas_nao_gera_nada(self):
+        from apps.financeiro.models import ContaPagar, DespesaRecorrente
+        DespesaRecorrente.objects.create(
+            empresa=self.empresa, descricao="Aluguel", valor_estimado=D('100.00'),
+            data_inicio=get_operational_today().replace(day=1))
+        resposta = self.client.get(reverse('gerar_previsoes'))
+        self.assertEqual(resposta.status_code, 302)
+        self.assertFalse(ContaPagar.objects.exists())
+        self.client.post(reverse('gerar_previsoes'))
+        self.assertEqual(ContaPagar.objects.count(), 1)
+
+    def test_movimentacoes_abre_com_baixa_sem_usuario(self):
+        from apps.produtos.services import StockService
+        produto = Produto.objects.create(
+            empresa=self.empresa, codigo_barras="P1", nome="Produto", preco_custo=D('2.00'), preco_venda=D('5.00'))
+        StockService.add_stock(produto, D('5'), motivo="Entrada")
+        resposta = self.client.get(reverse('movimentacoes_list'))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, "Sistema")

@@ -85,7 +85,7 @@
                         <td class="text-center text-muted">{{ m.estoque_anterior }}</td>
                         <td class="text-center fw-bold text-dark">{{ m.estoque_posterior }}</td>
                         <td>{{ m.motivo }}</td>
-                        <td><small>{{ m.usuario.get_full_name|default:m.usuario.username|default:"Sistema" }}</small></td>
+                        <td><small>{% if m.usuario %}{{ m.usuario.get_full_name|default:m.usuario.username }}{% else %}Sistema{% endif %}</small></td>
                         <td class="pe-3"><small class="badge bg-light text-dark border">{{ m.origem_ref|default:"Manual" }}</small></td>
                     </tr>
                     {% empty %}

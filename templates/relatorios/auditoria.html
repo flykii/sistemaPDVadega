@@ -167,7 +167,7 @@
                         <td>
                             <div class="d-flex align-items-center gap-1 text-truncate" style="max-width: 160px;">
                                 <i class="bi bi-person text-muted"></i>
-                                <span class="fw-medium text-dark">{{ log.usuario.get_full_name|default:log.usuario.username|default:"Sistema" }}</span>
+                                <span class="fw-medium text-dark">{% if log.usuario %}{{ log.usuario.get_full_name|default:log.usuario.username }}{% else %}Sistema{% endif %}</span>
                             </div>
                         </td>
                         <td>

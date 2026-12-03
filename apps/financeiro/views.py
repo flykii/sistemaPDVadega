@@ -445,7 +445,12 @@ def despesa_form(request, pk=None):
                 messages.error(request, erro_amortizacao)
                 return render(request, 'financeiro/despesa_form.html', contexto)
             try:
-                conta.categoria = CategoriaDespesa.objects.filter(id=categoria_id, empresa=empresa).first() if categoria_id else None
+                nova_categoria = CategoriaDespesa.objects.filter(id=categoria_id, empresa=empresa).first() if categoria_id else None
+                # Repasse a terceiro já está no custo das vendas: trocar a categoria contaria o valor duas vezes
+                if conta.repasses.exists() and nova_categoria != conta.categoria:
+                    messages.error(request, "Esta conta é de repasse a terceiro: a categoria não pode ser trocada.")
+                    return render(request, 'financeiro/despesa_form.html', contexto)
+                conta.categoria = nova_categoria
                 conta.data_competencia = data_competencia
                 conta.valor_amortizacao = valor_amortizacao
                 conta.save(update_fields=['categoria', 'data_competencia', 'valor_amortizacao'])
@@ -632,6 +637,9 @@ def despesa_recorrente_form(request, pk=None):
 @login_required
 @permissao_required('pode_operar_financeiro')
 def gerar_previsoes_view(request):
+    # Gera contas: só pelo botão (POST), nunca ao simplesmente abrir o endereço
+    if request.method != 'POST':
+        return redirect('despesas_recorrentes_list')
     empresa = request.tenant or request.user.empresa
     hoje = timezone.now().date()
     mes = int(request.POST.get('mes', hoje.month))
