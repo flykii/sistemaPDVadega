@@ -30,11 +30,11 @@
 
     <!-- 1. CARDS DE KPI PRINCIPAIS COM COMPARAÇÃO HISTÓRICA -->
     <div class="row g-3 mb-4">
-        <!-- 1. Vendas Líquidas -->
-        <div class="col-12 col-sm-6 col-xl-3">
+        <!-- 1. Faturamento Líquido -->
+        <div class="col-12 col-sm-4 col-xl-2">
             <div class="card p-3 border-0 shadow-sm border-start border-primary border-4 bg-light h-100">
                 <div class="d-flex justify-content-between align-items-start mb-1">
-                    <span class="text-primary small text-uppercase fw-bold">Vendas Líquidas</span>
+                    <span class="text-primary small text-uppercase fw-bold">Faturamento Líquido</span>
                     {% if var_fat_pct >= 0 %}
                         <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold">
                             <i class="bi bi-arrow-up-short"></i>+{{ var_fat_pct|floatformat:1 }}%
@@ -54,51 +54,63 @@
             </div>
         </div>
 
-        <!-- 2. Lucro Bruto -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card p-3 border-0 shadow-sm border-start border-info border-4 bg-light h-100">
-                <div class="d-flex justify-content-between align-items-start mb-1">
-                    <span class="text-info small text-uppercase fw-bold">Lucro Bruto</span>
-                    <span class="badge bg-info text-dark fw-bold">{{ dre.margem_bruta_pct|floatformat:1 }}% Margem</span>
-                </div>
-                <h3 class="fw-bold text-dark mb-1">R$ {{ dre.lucro_bruto|floatformat:2 }}</h3>
-                <div class="small text-muted">Receita líquida − custo do que foi vendido</div>
-                <small class="text-muted d-block mt-1">Custo das mercadorias: R$ {{ dre.cmv|floatformat:2 }}</small>
-            </div>
-        </div>
-
-        <!-- 3. Despesas que reduzem o resultado -->
-        <div class="col-12 col-sm-6 col-xl-3">
+        <!-- 2. Despesas Totais -->
+        <div class="col-12 col-sm-4 col-xl-2">
             <div class="card p-3 border-0 shadow-sm border-start border-danger border-4 bg-light h-100">
                 <div class="d-flex justify-content-between align-items-start mb-1">
-                    <span class="text-danger small text-uppercase fw-bold">Despesas do Resultado</span>
+                    <span class="text-danger small text-uppercase fw-bold">Despesas</span>
                     <i class="bi bi-arrow-down-circle text-danger fs-5"></i>
                 </div>
                 <h3 class="fw-bold text-dark mb-1">R$ {{ dre.total_despesas_resultado|floatformat:2 }}</h3>
-                <div class="small text-muted">Do período, pagas ou não</div>
-                <small class="text-muted d-block mt-1">Não inclui compra de mercadoria</small>
-            </div>
-        </div>
-
-        <!-- 4. Lucro Líquido -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card p-3 border-0 shadow-sm border-start {% if dre.lucro_liquido >= 0 %}border-success{% else %}border-danger{% endif %} border-4 bg-light h-100">
-                <div class="d-flex justify-content-between align-items-start mb-1">
-                    <span class="{% if dre.lucro_liquido >= 0 %}text-success{% else %}text-danger{% endif %} small text-uppercase fw-bold">{% if dre.lucro_liquido >= 0 %}Lucro Líquido{% else %}Prejuízo{% endif %}</span>
-                    <span class="badge bg-secondary fw-bold">{{ dre.margem_liquida_pct|floatformat:1 }}% Margem</span>
+                <div class="small text-muted">
+                    <span>Pessoas: R$ {{ dre.despesas_pessoal|floatformat:2 }}</span>
                 </div>
-                <h3 class="fw-bold {% if dre.lucro_liquido >= 0 %}text-success{% else %}text-danger{% endif %} mb-1">R$ {{ dre.lucro_liquido|floatformat:2 }}</h3>
-                <div class="small text-muted">Lucro bruto − despesas do resultado</div>
-                <small class="text-muted d-block mt-1">
-                    {% if pendencias %}<i class="bi bi-exclamation-triangle text-warning"></i> Conferir avisos abaixo · {% endif %}Período ant: R$ {{ dre_ant.lucro_liquido|floatformat:2 }}
-                </small>
+                <small class="text-muted d-block mt-1" title="Despesas do período, pagas ou não, com taxas e descontos. Compra de mercadoria não entra.">Loja: R$ {{ dre.despesas_operacionais|floatformat:2 }} + taxas e descontos</small>
             </div>
         </div>
-    </div>
 
-    <div class="row g-3 mb-4">
+        <!-- 3. Balanço (Saúde Financeira) -->
+        <div class="col-12 col-sm-4 col-xl-2">
+            <div class="card p-3 border-0 shadow-sm border-start {% if dinheiro.saldo >= 0 %}border-success{% else %}border-danger{% endif %} border-4 bg-light h-100">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <span class="{% if dinheiro.saldo >= 0 %}text-success{% else %}text-danger{% endif %} small text-uppercase fw-bold">Balanço</span>
+                    {% if dinheiro.saldo >= 0 %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold" title="Superávit">
+                            <i class="bi bi-graph-up-arrow"></i> OK
+                        </span>
+                    {% else %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-bold" title="Déficit">
+                            <i class="bi bi-exclamation-triangle"></i> Atenção
+                        </span>
+                    {% endif %}
+                </div>
+                <h3 class="fw-bold {% if dinheiro.saldo >= 0 %}text-success{% else %}text-danger{% endif %} mb-1">R$ {{ dinheiro.saldo|floatformat:2 }}</h3>
+                <div class="small text-muted">
+                    <span>Entrou: R$ {{ dinheiro.entradas|floatformat:2 }}</span>
+                </div>
+                <small class="text-muted d-block mt-1" title="Dinheiro pela data do pagamento. Não é lucro; fiado só entra quando é recebido.">Saiu: R$ {{ dinheiro.saidas|floatformat:2 }}</small>
+            </div>
+        </div>
+
+        <!-- Lucro Bruto -->
+        <div class="col-12 col-sm-4 col-xl-2">
+            <div class="card p-3 border-0 shadow-sm border-start border-success border-4 bg-light h-100">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                    <span class="text-success small text-uppercase fw-bold">Lucro Bruto</span>
+                    <span class="badge bg-success text-white fw-bold">
+                        {{ dre.margem_bruta_pct|floatformat:1 }}% Margem
+                    </span>
+                </div>
+                <h3 class="fw-bold text-success mb-1">R$ {{ dre.lucro_bruto|floatformat:2 }}</h3>
+                <div class="small text-muted">
+                    <span>Custo Mercadoria: R$ {{ dre.cmv|floatformat:2 }}</span>{% if dre.impostos %} <span>· Impostos: R$ {{ dre.impostos|floatformat:2 }}</span>{% endif %}
+                </div>
+                <small class="fw-bold d-block mt-1" style="color: {% if dre.lucro_liquido >= 0 %}#6f42c1{% else %}#dc3545{% endif %};" title="Lucro Bruto - Despesas do período (lucro líquido do DRE)">Lucro Real: R$ {{ dre.lucro_liquido|floatformat:2 }}</small>
+            </div>
+        </div>
+
         <!-- 5. Volume de Vendas -->
-        <div class="col-12 col-sm-4">
+        <div class="col-12 col-sm-4 col-xl-2">
             <div class="card p-3 border-0 shadow-sm border-start border-info border-4 bg-light h-100">
                 <div class="d-flex justify-content-between align-items-start mb-1">
                     <span class="text-info small text-uppercase fw-bold">Volume de Vendas</span>
@@ -122,7 +134,7 @@
         </div>
 
         <!-- 6. Ticket Médio -->
-        <div class="col-12 col-sm-4">
+        <div class="col-12 col-sm-4 col-xl-2">
             <div class="card p-3 border-0 shadow-sm border-start border-warning border-4 bg-light h-100">
                 <div class="d-flex justify-content-between align-items-start mb-1">
                     <span class="text-warning small text-uppercase fw-bold">Ticket Médio</span>
@@ -138,7 +150,7 @@
         </div>
 
         <!-- 7. Pico de Vendas -->
-        <div class="col-12 col-sm-4">
+        <div class="col-12 col-sm-4 col-xl-2">
             <div class="card p-3 border-0 shadow-sm border-start border-info border-4 bg-light h-100">
                 <div class="d-flex justify-content-between align-items-start mb-1">
                     <span class="text-info small text-uppercase fw-bold">Pico Vendas</span>

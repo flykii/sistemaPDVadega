@@ -138,7 +138,21 @@ class DreDashboardTestCase(TestCase):
         resp = client.get(reverse('dashboard'))
         self.assertContains(resp, 'Resultado do Período (DRE gerencial)')
         self.assertContains(resp, 'Dinheiro que Entrou e Saiu')
-        self.assertNotContains(resp, 'Lucro Real')
+
+        # Os cards mantêm o visual antigo, mas os valores vêm do DRE e do quadro de dinheiro
+        dre, dinheiro = resp.context['dre'], resp.context['dinheiro']
+
+        def reais(valor):
+            return f"R$ {valor:.2f}".replace('.', ',')
+
+        html = resp.content.decode()
+        cards = html[html.index('CARDS DE KPI'):html.index('Resultado do Período')]
+        for rotulo in ('Faturamento Líquido', 'Despesas', 'Balanço', 'Lucro Bruto'):
+            self.assertIn(rotulo, cards)
+        self.assertIn(reais(dre['total_despesas_resultado']), cards)
+        self.assertIn(reais(dinheiro['saldo']), cards)
+        self.assertIn(reais(dre['lucro_bruto']), cards)
+        self.assertIn(f"Lucro Real: {reais(dre['lucro_liquido'])}", cards)
 
         resp = client.get(reverse('categoria_despesa_nova'))
         self.assertContains(resp, 'name="grupo_dre"')
