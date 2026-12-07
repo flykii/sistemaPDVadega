@@ -28,13 +28,17 @@
     <!-- Filtro de Período Reutilizável -->
     {% include 'relatorios/filtro_periodo.html' %}
 
+    <style>
+        .dica-conta .tooltip-inner { max-width: 340px; text-align: left; padding: .6rem .75rem; }
+    </style>
+
     <!-- 1. CARDS DE KPI PRINCIPAIS COM COMPARAÇÃO HISTÓRICA -->
     <div class="row g-3 mb-4">
         <!-- 1. Faturamento Líquido -->
         <div class="col-12 col-sm-4 col-xl-2">
-            <div class="card p-3 border-0 shadow-sm border-start border-primary border-4 bg-light h-100">
+            <div class="card p-3 border-0 shadow-sm border-start border-primary border-4 bg-light h-100" tabindex="0" data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="bottom" data-bs-custom-class="dica-conta" data-bs-title="<b>Faturamento Líquido</b><br>Vendas brutas: R$ {{ vendas_atual.faturamento_bruto|floatformat:2 }}<br>− Descontos: R$ {{ vendas_atual.descontos_total|floatformat:2 }}<br><b>= R$ {{ vendas_atual.faturamento_liquido|floatformat:2 }}</b><br><i>É o que foi vendido, mesmo o fiado ainda não recebido.</i>">
                 <div class="d-flex justify-content-between align-items-start mb-1">
-                    <span class="text-primary small text-uppercase fw-bold">Faturamento Líquido</span>
+                    <span class="text-primary small text-uppercase fw-bold">Faturamento Líquido <i class="bi bi-info-circle opacity-50"></i></span>
                     {% if var_fat_pct >= 0 %}
                         <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold">
                             <i class="bi bi-arrow-up-short"></i>+{{ var_fat_pct|floatformat:1 }}%
@@ -56,30 +60,30 @@
 
         <!-- 2. Despesas Totais -->
         <div class="col-12 col-sm-4 col-xl-2">
-            <div class="card p-3 border-0 shadow-sm border-start border-danger border-4 bg-light h-100">
+            <div class="card p-3 border-0 shadow-sm border-start border-danger border-4 bg-light h-100" tabindex="0" data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="bottom" data-bs-custom-class="dica-conta" data-bs-title="<b>Despesas do período</b><br>Pessoas: R$ {{ dre.despesas_pessoal|floatformat:2 }}<br>+ Loja: R$ {{ dre.despesas_operacionais|floatformat:2 }}<br>{% if dre.taxas_estimadas %}+ Taxas da maquininha: R$ {{ dre.taxas_estimadas|floatformat:2 }}<br>{% endif %}{% if dre.taxas_pagamento %}+ Outras taxas de cartão: R$ {{ dre.taxas_pagamento|floatformat:2 }}<br>{% endif %}{% if dre.despesas_financeiras %}+ Juros, multas e tarifas: R$ {{ dre.despesas_financeiras|floatformat:2 }}<br>{% endif %}{% if dre.descontos_fiado %}+ Descontos no fiado: R$ {{ dre.descontos_fiado|floatformat:2 }}<br>{% endif %}{% if dre.ajuste_repasse %}+ Diferença no repasse: R$ {{ dre.ajuste_repasse|floatformat:2 }}<br>{% endif %}{% if dre.desconto_antecipacao %}− Desconto ao antecipar parcelas: R$ {{ dre.desconto_antecipacao|floatformat:2 }}<br>{% endif %}<b>= R$ {{ dre.total_despesas_resultado|floatformat:2 }}</b><br><i>Contam as despesas do período, pagas ou não. Compra de mercadoria não entra: vira custo quando o produto é vendido.</i>">
                 <div class="d-flex justify-content-between align-items-start mb-1">
-                    <span class="text-danger small text-uppercase fw-bold">Despesas</span>
+                    <span class="text-danger small text-uppercase fw-bold">Despesas <i class="bi bi-info-circle opacity-50"></i></span>
                     <i class="bi bi-arrow-down-circle text-danger fs-5"></i>
                 </div>
                 <h3 class="fw-bold text-dark mb-1">R$ {{ dre.total_despesas_resultado|floatformat:2 }}</h3>
                 <div class="small text-muted">
                     <span>Pessoas: R$ {{ dre.despesas_pessoal|floatformat:2 }}</span>
                 </div>
-                <small class="text-muted d-block mt-1" title="Despesas do período, pagas ou não, com taxas e descontos. Compra de mercadoria não entra.">Loja: R$ {{ dre.despesas_operacionais|floatformat:2 }} + taxas e descontos</small>
+                <small class="text-muted d-block mt-1">Loja: R$ {{ dre.despesas_operacionais|floatformat:2 }} + taxas e descontos</small>
             </div>
         </div>
 
         <!-- 3. Balanço (Saúde Financeira) -->
         <div class="col-12 col-sm-4 col-xl-2">
-            <div class="card p-3 border-0 shadow-sm border-start {% if dinheiro.saldo >= 0 %}border-success{% else %}border-danger{% endif %} border-4 bg-light h-100">
+            <div class="card p-3 border-0 shadow-sm border-start {% if dinheiro.saldo >= 0 %}border-success{% else %}border-danger{% endif %} border-4 bg-light h-100" tabindex="0" data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="bottom" data-bs-custom-class="dica-conta" data-bs-title="<b>Balanço = entrou − saiu</b><br>Vendas recebidas: R$ {{ dinheiro.vendas_recebidas|floatformat:2 }}<br>+ Fiado recebido: R$ {{ dinheiro.fiado_recebido|floatformat:2 }}<br><b>Entrou: R$ {{ dinheiro.entradas|floatformat:2 }}</b><br>{% if dinheiro.saidas_mercadoria %}• Mercadorias: R$ {{ dinheiro.saidas_mercadoria|floatformat:2 }}<br>{% endif %}{% if dinheiro.saidas_despesas %}• Despesas: R$ {{ dinheiro.saidas_despesas|floatformat:2 }}<br>{% endif %}{% if dinheiro.saidas_caixa_direto %}• Direto no caixa: R$ {{ dinheiro.saidas_caixa_direto|floatformat:2 }}<br>{% endif %}{% if dinheiro.saidas_divida %}• Parcelas de financiamento: R$ {{ dinheiro.saidas_divida|floatformat:2 }}<br>{% endif %}{% if dinheiro.taxas_maquininha %}• Taxas da maquininha: R$ {{ dinheiro.taxas_maquininha|floatformat:2 }}<br>{% endif %}{% if dinheiro.saidas_investimento %}• Investimentos: R$ {{ dinheiro.saidas_investimento|floatformat:2 }}<br>{% endif %}{% if dinheiro.saidas_retirada %}• Retiradas: R$ {{ dinheiro.saidas_retirada|floatformat:2 }}<br>{% endif %}<b>Saiu: R$ {{ dinheiro.saidas|floatformat:2 }}</b><br><b>= R$ {{ dinheiro.saldo|floatformat:2 }}</b><br><i>É o dinheiro pela data do pagamento. Não é lucro.</i>">
                 <div class="d-flex justify-content-between align-items-start mb-1">
-                    <span class="{% if dinheiro.saldo >= 0 %}text-success{% else %}text-danger{% endif %} small text-uppercase fw-bold">Balanço</span>
+                    <span class="{% if dinheiro.saldo >= 0 %}text-success{% else %}text-danger{% endif %} small text-uppercase fw-bold">Balanço <i class="bi bi-info-circle opacity-50"></i></span>
                     {% if dinheiro.saldo >= 0 %}
-                        <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold" title="Superávit">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle fw-bold">
                             <i class="bi bi-graph-up-arrow"></i> OK
                         </span>
                     {% else %}
-                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-bold" title="Déficit">
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-bold">
                             <i class="bi bi-exclamation-triangle"></i> Atenção
                         </span>
                     {% endif %}
@@ -88,24 +92,26 @@
                 <div class="small text-muted">
                     <span>Entrou: R$ {{ dinheiro.entradas|floatformat:2 }}</span>
                 </div>
-                <small class="text-muted d-block mt-1" title="Dinheiro pela data do pagamento. Não é lucro; fiado só entra quando é recebido.">Saiu: R$ {{ dinheiro.saidas|floatformat:2 }}</small>
+                <small class="text-muted d-block mt-1">Saiu: R$ {{ dinheiro.saidas|floatformat:2 }}</small>
             </div>
         </div>
 
         <!-- Lucro Bruto -->
         <div class="col-12 col-sm-4 col-xl-2">
             <div class="card p-3 border-0 shadow-sm border-start border-success border-4 bg-light h-100">
+                <div tabindex="0" data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="bottom" data-bs-custom-class="dica-conta" data-bs-title="<b>Lucro Bruto</b><br>Faturamento líquido: R$ {{ dre.vendas_liquidas|floatformat:2 }}<br>{% if dre.impostos %}− Impostos: R$ {{ dre.impostos|floatformat:2 }}<br>{% endif %}− Custo da mercadoria vendida: R$ {{ dre.cmv|floatformat:2 }}<br><b>= R$ {{ dre.lucro_bruto|floatformat:2 }}</b><br><i>Margem {{ dre.margem_bruta_pct|floatformat:1 }}% = lucro bruto ÷ {% if dre.impostos %}(faturamento − impostos){% else %}faturamento{% endif %}.</i>">
                 <div class="d-flex justify-content-between align-items-start mb-1">
                     <span class="text-success small text-uppercase fw-bold">Lucro Bruto</span>
                     <span class="badge bg-success text-white fw-bold">
                         {{ dre.margem_bruta_pct|floatformat:1 }}% Margem
                     </span>
                 </div>
-                <h3 class="fw-bold text-success mb-1">R$ {{ dre.lucro_bruto|floatformat:2 }}</h3>
+                <h3 class="fw-bold text-success mb-1">R$ {{ dre.lucro_bruto|floatformat:2 }} <i class="bi bi-info-circle opacity-50 fs-6"></i></h3>
                 <div class="small text-muted">
                     <span>Custo Mercadoria: R$ {{ dre.cmv|floatformat:2 }}</span>{% if dre.impostos %} <span>· Impostos: R$ {{ dre.impostos|floatformat:2 }}</span>{% endif %}
                 </div>
-                <small class="fw-bold d-block mt-1" style="color: {% if dre.lucro_liquido >= 0 %}#6f42c1{% else %}#dc3545{% endif %};" title="Lucro Bruto - Despesas do período (lucro líquido do DRE)">Lucro Real: R$ {{ dre.lucro_liquido|floatformat:2 }}</small>
+                </div>
+                <small class="fw-bold d-block mt-1" style="color: {% if dre.lucro_liquido >= 0 %}#6f42c1{% else %}#dc3545{% endif %};" tabindex="0" data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="bottom" data-bs-custom-class="dica-conta" data-bs-title="<b>Lucro Líquido</b><br>Lucro bruto: R$ {{ dre.lucro_bruto|floatformat:2 }}<br>− Despesas: R$ {{ dre.total_despesas_resultado|floatformat:2 }}<br><b>= R$ {{ dre.lucro_liquido|floatformat:2 }}</b><br><i>É o que o período deu de resultado depois de tudo. Negativo é prejuízo.</i>">{% if dre.lucro_liquido >= 0 %}Lucro Líquido{% else %}Prejuízo{% endif %}: R$ {{ dre.lucro_liquido|floatformat:2 }} <i class="bi bi-info-circle opacity-50"></i></small>
             </div>
         </div>
 
@@ -135,9 +141,9 @@
 
         <!-- 6. Ticket Médio -->
         <div class="col-12 col-sm-4 col-xl-2">
-            <div class="card p-3 border-0 shadow-sm border-start border-warning border-4 bg-light h-100">
+            <div class="card p-3 border-0 shadow-sm border-start border-warning border-4 bg-light h-100" tabindex="0" data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="bottom" data-bs-custom-class="dica-conta" data-bs-title="<b>Ticket Médio</b><br>Faturamento líquido: R$ {{ vendas_atual.faturamento_liquido|floatformat:2 }}<br>÷ {{ vendas_atual.qtd_vendas }} vendas<br><b>= R$ {{ vendas_atual.ticket_medio|floatformat:2 }}</b><br><i>Quanto cada atendimento gasta, em média.</i>">
                 <div class="d-flex justify-content-between align-items-start mb-1">
-                    <span class="text-warning small text-uppercase fw-bold">Ticket Médio</span>
+                    <span class="text-warning small text-uppercase fw-bold">Ticket Médio <i class="bi bi-info-circle opacity-50"></i></span>
                     <i class="bi bi-cash-stack text-warning fs-5"></i>
                 </div>
                 <h3 class="fw-bold text-dark mb-1">R$ {{ vendas_atual.ticket_medio|floatformat:2 }}</h3>
@@ -638,6 +644,7 @@
 {% block extra_js %}
 <script>
     document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => new bootstrap.Tooltip(el));
         // Gráfico de Evolução de Vendas e Lucro
         
     const labelsHora = {{ chart_hora_labels|safe }};

@@ -152,7 +152,9 @@ class DreDashboardTestCase(TestCase):
         self.assertIn(reais(dre['total_despesas_resultado']), cards)
         self.assertIn(reais(dinheiro['saldo']), cards)
         self.assertIn(reais(dre['lucro_bruto']), cards)
-        self.assertIn(f"Lucro Real: {reais(dre['lucro_liquido'])}", cards)
+        rotulo = 'Lucro Líquido' if dre['lucro_liquido'] >= 0 else 'Prejuízo'
+        self.assertIn(f"{rotulo}: {reais(dre['lucro_liquido'])}", cards)
+        self.assertNotIn('Lucro Real', cards)
 
         resp = client.get(reverse('categoria_despesa_nova'))
         self.assertContains(resp, 'name="grupo_dre"')
